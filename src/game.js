@@ -154,12 +154,12 @@ const nearest = (arr, x, y, r) => { let b = null, bd = r; for (const o of arr) {
 // ---- Smudges ----
 function flick(m, vx, vy) { const s = Math.hypot(vx, vy) || 1, k = clamp(s, 14, 26) / s; m.fl = true; m.held = false; m.vx = vx * k; m.vy = vy * k; m.ft = 0; m.spin = sign(vx) * 14; G.s.flicks++; Sound.play('flick'); buzz(15); tip('flick', 'Fling! They burst when they hit something.', 'goo'); }
 function popMob(m) {
-  if (m.dead) return; m.dead = true; Sound.play('pop'); burst(m.x, m.y, m.k === 'shark' ? ['#a3adbd', '#ffffff', '#bfefff'] : ['#4a2f78', '#8f5fd8', '#23153f'], 14, 7);
+  if (m.dead) return; m.dead = true; breather(); Sound.play('pop'); burst(m.x, m.y, m.k === 'shark' ? ['#a3adbd', '#ffffff', '#bfefff'] : ['#4a2f78', '#8f5fd8', '#23153f'], 14, 7);
   const f = G.floor, drop = (k, n = 1) => { for (let i = 0; i < n; i++) G.loose.push({ k, x: m.x, y: m.y, vx: (Math.random() - .5) * 6, vy: -5, t: 0 }); };
   if (m.k === 'flit') { drop('fluff', 1 + (Math.random() < .5 ? 1 : 0)); if (f >= 5 && Math.random() < .75 || f === 1 && Math.random() < .15) drop('feather'); } else { drop('goo', m.k === 'spike' ? 2 : 1); if (m.k === 'puff' || m.k === 'shark') drop('fluff'); }
 }
 function hurt(n, fromX) {
-  const p = G.p, s = G.s; if (p.hurtT > 0 || G.mode !== 'play') return; p.hurtT = 1.3; s.hp -= n; G.regen = -6; shake(.25); buzz(40); Sound.play('ouch'); burst(p.x, p.y, ['#ff6f9f', '#ffd0e0'], 8, 5);
+  const p = G.p, s = G.s; if (p.hurtT > 0 || G.mode !== 'play') return; p.hurtT = 1.3; breather(); s.hp -= n; G.regen = -6; shake(.25); buzz(40); Sound.play('ouch'); burst(p.x, p.y, ['#ff6f9f', '#ffd0e0'], 8, 5);
   if (fromX !== undefined) { p.vx = sign(dX(p.x, fromX)) * 6 || 4; p.vy = -7; } G.uiDirty = true; if (s.hp <= 0) faint();
 }
 function faint() {
@@ -167,8 +167,12 @@ function faint() {
   UI.fade(HINTS[s.falls % HINTS.length], () => { s.hp = s.hpMax; const b = s.bed || G.tower.spots[0].bed; Object.assign(G.p, { x: b.x + .5, y: b.y + .55, vx: 0, vy: 0, wet: false, climbing: false, hurtT: 2, stomp: false }); G.p.air = G.p.airMax; G.cam.x = G.p.x; G.cam.y = G.p.y; G.mobs = []; G.trail = []; G.mode = 'play'; G.uiDirty = true; });
 }
 function lit(x, y, r = 7) { for (let j = -r; j <= r; j += 1) for (let i = -r; i <= r; i += 1) { const t = G.w.get(x + i, y + j); if (t === T.torch || t === T.lamp || t === T.bed) return true; } return false; }
+// how busy each floor is: most Smudges at once (one more after dark on the first floors, two higher up), and seconds between arrivals.
+// A Blink's power takes 6 seconds to come back, so low down they arrive slower than that, with a rest after each one goes or hurts you
+const BUSY = [[1, 7], [2, 6.5], [2, 6.5], [3, 4.5]], busy = f => BUSY[f] || [4, 2.6];
+const breather = () => { if (G.floor < 3) G.spawnT = Math.max(G.spawnT, 7); };
 function spawnMob() {
-  const p = G.p, f = G.floor, fl = FLOOR[f], cap = 3 + (night() > .5 ? 2 : 0) + (f > 3 ? 1 : 0); if (G.mobs.length >= cap || !lead()) return;
+  const p = G.p, f = G.floor, fl = FLOOR[f], cap = busy(f)[0] + (night() > .5 ? f > 3 ? 2 : 1 : 0); if (G.mobs.length >= cap || !lead()) return;
   const b = G.w.spots[f].bed; if (Math.abs(wrapD(p.x - b.x)) < 9 && Math.abs(p.y - b.y) < 6) return;
   for (let i = 0; i < 14; i++) {
     const a = Math.random() * TAU, d = 9 + Math.random() * 5, x = Math.floor(p.x + Math.cos(a) * d * .8), y = Math.floor(p.y + Math.sin(a) * d); if (Math.abs(x - p.x) < 7 && Math.abs(y - p.y) < 10 || floorOf(y) !== f) continue;
@@ -356,7 +360,7 @@ function tick(dt) {
   for (const fi of G.fingers.values()) { fi.t += dt; if (fi.mode === 'dig') dig(fi, dt); }
   // actors
   for (const m of G.mobs) updateMob(m, dt); G.mobs = G.mobs.filter(m => !m.dead); for (const b of G.wild) updateWild(b, dt); G.wild = G.wild.filter(b => !b.dead);
-  G.spawnT -= dt; if (G.spawnT <= 0) { G.spawnT = 2.6; spawnMob(); } G.wildT -= dt; if (G.wildT <= 0) { G.wildT = 1.5; if (lead()) spawnWild(); }
+  G.spawnT -= dt; if (G.spawnT <= 0) { G.spawnT = busy(G.floor)[1]; spawnMob(); } G.wildT -= dt; if (G.wildT <= 0) { G.wildT = 1.5; if (lead()) spawnWild(); }
   for (const b of G.bombs) { b.t -= dt; if (b.t <= 0) { b.dead = 1; boom(b.x, b.y); } } if (G.bombs.length) G.bombs = G.bombs.filter(b => !b.dead);
   for (const g of G.grow) { g.t -= dt; if (g.t <= 0) { g.dead = 1; w.set(g.x, g.y, T.vine); burst(g.x + .5, g.y + .5, '#b4f08a', 3, 2); } } if (G.grow.length) G.grow = G.grow.filter(g => !g.dead);
   // follower walks in Pip's footsteps
