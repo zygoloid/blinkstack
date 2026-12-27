@@ -40,6 +40,9 @@ function saveGame() {
 function loadSave(txt) {
   try { const s = JSON.parse(txt); if (!s || s.v !== 1 || !Array.isArray(s.f)) return null; return Object.assign(newState(s.seed), s); } catch (e) { return null; }
 }
+function wipeSave() { // forget this tower everywhere, so that the title offers a new one
+  G.wiped = G.s ? G.s.seed : -1; G.s = null; G.hotSave = null; G.lastSave = null; try { localStorage.removeItem(SAVE_KEY); } catch (e) { G.noStore = true; } Cloud.clear();
+}
 function readSave() { let t = null; try { t = localStorage.getItem(SAVE_KEY); } catch (e) { G.noStore = true; } return t ? loadSave(t) : G.hotSave ? loadSave(G.hotSave) : null; }
 
 // ---- Blinks you own ----

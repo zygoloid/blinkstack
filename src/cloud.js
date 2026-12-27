@@ -14,7 +14,8 @@ const Cloud = (() => {
   X.allow = () => { answered = true; };
   X.push = async (txt, now) => {
     dirty = txt; if (!doc || !answered || busy || txt.length > 6e5 || !now && Date.now() - at < 45000) return; busy = true; at = Date.now(); dirty = null;
-    try { await late(doc.set({ save: txt, at }), 15000); sent++; X.last = at; } catch (e) { X.failed = (X.failed || 0) + 1; } busy = false; if (now && dirty) X.push(dirty, true);
+    try { await late(doc.set({ save: txt, at }), 15000); sent++; X.last = at; } catch (e) { X.failed = (X.failed || 0) + 1; } busy = false; if (now && dirty || dirty === '') X.push(dirty, true);
   };
+  X.clear = () => X.push('', true); // does nothing while we do not know what the account holds
   X.count = () => sent; return X;
 })();
