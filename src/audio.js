@@ -1,0 +1,57 @@
+'use strict';
+// ---------- every sound is synthesised: lullaby generator per floor, on top of the tower's own heartbeat ----------
+const Sound = (() => {
+  const X = {}; let ac, out, mus, sfx, verb, noiseB, timer, next = 0, step = 0, mode = 'floor', fl = 0, boss = false, seed = 1, last = {};
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  X.init = () => {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { ac = new C(); } catch (e) { return; }
+    out = ac.createGain(); const cp = ac.createDynamicsCompressor(); out.connect(cp); cp.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .5; sfx = ac.createGain(); sfx.gain.value = .75; mus.connect(out); sfx.connect(out);
+    const n = ac.sampleRate, b = ac.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; noiseB = b;
+    verb = ac.createConvolver(); const ir = ac.createBuffer(2, n * 1.8, n); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 3); } verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = .32; verb.connect(vg); vg.connect(mus);
+    X.mute(G.s && G.s.mute); next = ac.currentTime + .1; timer = setInterval(sched, 90); if (ac.state === 'suspended') ac.resume();
+  };
+  X.mute = m => { if (out) out.gain.setTargetAtTime(m ? 0 : .9, ac.currentTime, .05); };
+  X.sleep = on => { if (ac) on ? ac.suspend() : ac.resume(); };
+  X.ok = () => !!ac;
+  // voices
+  function tone(f, t, d, v, type = 'sine', dst = sfx, o = {}) { const s = ac.createOscillator(), g = ac.createGain(); s.type = type; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + (o.td || d)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (o.a || .006)); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(g); g.connect(dst); if (o.verb) g.connect(verb); s.start(t); s.stop(t + d + .02); }
+  function noise(t, d, v, f, q = 1, type = 'bandpass', to, dst = sfx) { const s = ac.createBufferSource(), g = ac.createGain(), b = ac.createBiquadFilter(); s.buffer = noiseB; s.loop = true; b.type = type; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + d); b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b); b.connect(g); g.connect(dst); s.start(t, Math.random() * .8); s.stop(t + d + .02); }
+  // music: one bar at a time, eight steps
+  function sched() {
+    if (!ac || ac.state !== 'running') return; const F = FLOOR[fl], bpm = mode === 'battle' ? (boss ? 126 : 112) : mode === 'dream' ? 96 : F.bpm, st = 60 / bpm / 2; if (next < ac.currentTime - .5) next = ac.currentTime + .05;
+    while (next < ac.currentTime + .28) { play(next, step, st, F); next += st; step++; }
+  }
+  const CH = [0, 3, 4, 0, 5, 3, 1, 4];
+  function play(t, i, st, F) {
+    const k = i % 8, bar = Math.floor(i / 8), sec = Math.floor(bar / 4), sc = F.scale, root = 55 + F.key, r = n => root + sc[mod(n, 5)] + 12 * Math.floor(n / 5), h = hash2(k + (bar % 4) * 8, seed + (sec % 3), 11), ch = CH[(bar + (sec % 2) * 4) % 8];
+    if (mode === 'pet') { if (k % 2 === 0) tone(mtof(r(ch + [0, 2, 4, 2][k / 2]) + 12), t, .9, .1, 'sine', mus, { verb: 1 }); return; }
+    // the heartbeat under everything. lub-dub.
+    const hv = mode === 'battle' ? .3 : fl === 4 ? .5 : .15 + (fl === 8 ? .15 : 0); if (k === 0 || k === 1 && mode !== 'battle' || mode === 'battle' && k % 2 === 0) tone(k === 1 ? 58 : 66, t, .22, k === 1 ? hv * .6 : hv, 'sine', mus, { to: 36 });
+    if (mode === 'battle') {
+      noise(t, .05, k % 2 ? .05 : .025, 7000, .8, 'highpass', 0, mus); if (k === 4) noise(t, .16, .16, 1700, .7, 'bandpass', 0, mus); tone(mtof(r(ch) - 12 + (k % 4 === 3 ? 12 : 0)), t, st * 1.1, .15, 'triangle', mus); if (h < .68) tone(mtof(r(ch + Math.floor(h * 9)) + 12), t, st * 1.6, .055, 'square', mus, { verb: 1 }); if (boss && k % 4 === 0) tone(mtof(r(ch) - 24), t, st * 3.6, .12, 'sawtooth', mus, { a: .02 }); return;
+    }
+    if (k === 0) for (const q of [0, 2, 4]) tone(mtof(r(ch + q)), t, st * 9, .04, fl === 3 || fl === 8 ? 'sine' : 'triangle', mus, { a: st * 1.5, verb: 1 });
+    if (k % 4 === 0) tone(mtof(r(ch) - 12), t, st * 3.4, .12, 'triangle', mus, { a: .02 });
+    const dens = mode === 'dream' ? .62 : [.44, .46, .36, .27, .42, .42, .32, .5, .34][fl], lead = ['triangle', 'triangle', 'sine', 'sine', 'triangle', 'sine', 'sine', 'square', 'sine'][fl]; if (h < dens && (sec % 4 !== 3 || k % 2 === 0)) { const n = ch + [0, 2, 4, 5, 7, 4, 2, 6][Math.floor(h / dens * 8)], v = lead === 'square' ? .035 : .1; tone(mtof(r(n) + 12), t, st * (k % 2 ? 2 : 3.4), v, lead, mus, { verb: 1 }); if (fl === 6 || fl === 3 || mode === 'dream') tone(mtof(r(n) + 24), t + st * .5, st * 2, .028, 'sine', mus, { verb: 1 }); }
+    if (fl === 1 && k % 4 === 2) noise(t, .04, .035, 3200, 2, 'bandpass', 0, mus); if (fl === 5 && k === 0 && bar % 2 === 0) noise(t, st * 7, .05, 500, .6, 'bandpass', 1500, mus); if (fl === 7 && k % 2) noise(t, .03, .03, 6000, 1, 'highpass', 0, mus);
+  }
+  X.floor = f => { fl = f; seed = f * 7 + 1; if (mode === 'floor') step = 0; }; X.battle = (on, b) => { mode = on ? 'battle' : 'floor'; boss = !!b; step = 0; }; X.dream = on => { mode = on ? 'dream' : 'floor'; step = 0; }; X.pet = on => { mode = on ? 'pet' : 'floor'; step = 0; };
+  X.quiet = on => { if (mus) mus.gain.setTargetAtTime(on ? .06 : .5, ac.currentTime, .6); };
+  X.note = i => { if (!ac) return; const s = [0, 2, 4, 7, 9]; tone(mtof(64 + s[i % 5] + 12 * Math.floor(i / 5)), ac.currentTime, .25, .2, 'triangle'); };
+  X.dig = n => { const m = /stone|coal|copper|crystal|star|bone|basalt|magma|obsidian|gold|brick|sea/.test(n) ? 'digh' : /leaves|snow|cloud|wool|kelp|vine|bush|tuft|flower/.test(n) ? 'digs' : 'digm'; X.play(m); if (/crystal|star/.test(n)) X.play('gem'); };
+  const FX = {
+    jump: t => tone(300, t, .16, .16, 'triangle', sfx, { to: 560 }), hop: t => { tone(460, t, .18, .14, 'sine', sfx, { to: 920 }); noise(t, .12, .06, 2500, .8); }, bounce: t => { tone(170, t, .3, .28, 'sine', sfx, { to: 640 }); tone(340, t + .03, .2, .1, 'triangle', sfx, { to: 900 }); }, land: t => noise(t, .1, .2, 240, .8, 'lowpass'),
+    tap: t => noise(t, .05, .13, 900 + Math.random() * 500, 1.4), clink: t => { tone(1900, t, .09, .1, 'square'); tone(2700, t, .12, .06, 'sine'); }, digh: t => { noise(t, .14, .3, 700, .9); tone(150, t, .1, .2, 'square', sfx, { to: 70 }); }, digm: t => { noise(t, .13, .32, 420, .9, 'lowpass'); tone(120, t, .1, .22, 'sine', sfx, { to: 60 }); }, digs: t => noise(t, .14, .16, 2600, .7), gem: t => [0, 4, 7, 12].forEach((n, i) => tone(mtof(84 + n), t + i * .05, .4, .07, 'sine', sfx, { verb: 1 })),
+    place: t => { tone(210, t, .07, .22, 'triangle', sfx, { to: 130 }); noise(t, .05, .14, 1100); }, pick: t => tone(760 + Math.random() * 160, t, .1, .1, 'sine', sfx, { to: 1250 }), pop: t => { tone(420, t, .13, .24, 'sine', sfx, { to: 90 }); noise(t, .12, .16, 1500, .8); }, flick: t => noise(t, .16, .22, 900, .9, 'bandpass', 4200), ouch: t => { tone(330, t, .2, .2, 'square', sfx, { to: 130 }); noise(t, .1, .14, 700); },
+    splash: t => { noise(t, .32, .24, 1300, .6, 'bandpass', 420); }, unsplash: t => noise(t, .16, .12, 1700, .7), stroke: t => noise(t, .2, .12, 620, .9, 'bandpass', 320), sizzle: t => noise(t, .5, .2, 5200, .6), whoosh: t => noise(t, .34, .28, 480, .7, 'bandpass', 2600), boom: t => { noise(t, .7, .6, 300, .6, 'lowpass', 70); tone(90, t, .5, .5, 'sine', sfx, { to: 28 }); }, boom2: t => { noise(t, .3, .4, 340, .7, 'lowpass'); tone(100, t, .22, .36, 'sine', sfx, { to: 38 }); }, fuse: t => noise(t, 1.5, .07, 4200, 1.5),
+    tick: t => tone(900, t, .04, .06, 'square'), crumble: t => noise(t, .2, .16, 640, .9), no: t => { tone(230, t, .12, .16, 'triangle'); tone(170, t + .12, .2, .16, 'triangle'); }, peep: t => { tone(980, t, .08, .13, 'sine', sfx, { to: 1500 }); tone(1300, t + .1, .1, .1, 'sine', sfx, { to: 1800 }); }, purr: t => { for (let i = 0; i < 4; i++) tone(74 + i * 2, t + i * .035, .045, .16, 'triangle'); }, munch: t => { for (let i = 0; i < 3; i++) noise(t + i * .11, .07, .22, 900, 1.2); },
+    shard: t => [0, 4, 7, 11, 14].forEach((n, i) => tone(mtof(72 + n), t + i * .08, .9, .12, 'sine', sfx, { verb: 1 })), power: t => [0, 5, 7, 12, 17, 19, 24].forEach((n, i) => tone(mtof(55 + n), t + i * .09, 1, .13, 'triangle', sfx, { verb: 1 })), chest: t => [0, 4, 7, 12].forEach((n, i) => tone(mtof(67 + n), t + i * .07, .3, .12, 'square', sfx, { verb: 1 })), gate: t => { noise(t, 1.2, .4, 160, .7, 'lowpass'); FX.shard(t + .4); }, craft: t => { tone(520, t, .09, .16, 'triangle'); tone(780, t + .08, .09, .16, 'triangle'); tone(1040, t + .16, .25, .16, 'triangle', sfx, { verb: 1 }); },
+    sleep: t => [12, 9, 5, 2, 0].forEach((n, i) => tone(mtof(57 + n), t + i * .16, .9, .12, 'sine', sfx, { verb: 1 })), match: t => { tone(520, t, .16, .17, 'triangle', sfx, { to: 1040 }); noise(t, .1, .1, 3200); }, throw: t => noise(t, .18, .16, 700, .9, 'bandpass', 2600), hit: t => { noise(t, .13, .32, 620, .8); tone(180, t, .12, .28, 'square', sfx, { to: 80 }); }, crit: t => { FX.hit(t); tone(880, t + .02, .3, .13, 'square', sfx, { to: 1760 }); }, heal: t => [0, 4, 9].forEach((n, i) => tone(mtof(69 + n), t + i * .07, .4, .12, 'sine', sfx, { verb: 1 })), growl: t => tone(120, t, .3, .22, 'sawtooth', sfx, { to: 70 }), skill: t => { FX.whoosh(t); [0, 7, 12, 19].forEach((n, i) => tone(mtof(60 + n), t + i * .05, .4, .13, 'square', sfx, { verb: 1 })); }, calm: t => [7, 4, 0].forEach((n, i) => tone(mtof(72 + n), t + i * .12, .5, .13, 'sine', sfx, { verb: 1 })), win: t => [0, 0, 0, 4, 7, 12].forEach((n, i) => tone(mtof(64 + n), t + [0, .12, .24, .36, .48, .62][i], i > 4 ? 1.1 : .16, .15, 'square', sfx, { verb: 1 })),
+    befriend: t => [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => tone(mtof(67 + n), t + i * .07, .6, .13, 'triangle', sfx, { verb: 1 })), evolve: t => { for (let i = 0; i < 22; i++) tone(mtof(52 + i * 1.5), t + i * .115, .16, .08, i % 2 ? 'square' : 'triangle', sfx, { verb: 1 }); }, ah: t => { for (let i = 0; i < 3; i++) tone(170 + i * 40, t + i * .9, .6, .22, 'triangle', sfx, { a: .3, to: 230 + i * 50, verb: 1 }); }, sneeze: t => { noise(t, .9, .8, 900, .5, 'bandpass', 260); tone(300, t, .4, .3, 'sawtooth', sfx, { to: 80 }); },
+    snore: t => { tone(58, t, 1.7, .4, 'triangle', sfx, { a: .5, to: 44, verb: 1 }); noise(t, 1.5, .16, 190, 1.2, 'bandpass', 320); noise(t + 2, 1.3, .07, 700, .8, 'bandpass', 380); },
+    power0: t => [0, 2, 4, 7, 9].forEach((n, i) => tone(mtof(64 + n), t + i * .05, .2, .13, 'triangle')), power1: t => noise(t, .5, .4, 500, .6, 'bandpass', 2400), power2: t => { FX.splash(t); tone(300, t, .5, .16, 'sine', sfx, { to: 900 }); }, power3: t => { noise(t, .6, .4, 380, .7, 'bandpass', 3200); }, power4: t => FX.boom2(t), power5: t => FX.power(t), yawn: t => { tone(110, t, 2.4, .3, 'triangle', sfx, { a: .8, to: 62, td: 2.4, verb: 1 }); noise(t, 2.2, .1, 420, .7, 'bandpass', 200); }, ui: t => tone(620, t, .06, .1, 'triangle', sfx, { to: 820 }), talk: t => tone(260 + Math.random() * 120, t, .05, .06, 'square'),
+  };
+  X.play = n => { if (!ac || ac.state !== 'running' || !FX[n]) return; const t = ac.currentTime; if (last[n] && t - last[n] < .035) return; last[n] = t; FX[n](t); };
+  X.names = () => Object.keys(FX);
+  return X;
+})();

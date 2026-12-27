@@ -1,0 +1,5 @@
+const {chromium,devices}=require('playwright');const OUT=__dirname+'/shots/';require('fs').mkdirSync(OUT,{recursive:true});
+exports.OUT=OUT;exports.open=async(o={})=>{const b=await chromium.launch({args:o.args||[]});const d=devices[o.device||'iPhone 13'];const ctx=await b.newContext({...d,...(o.dpr?{deviceScaleFactor:o.dpr}:{}),defaultBrowserType:undefined});const p=await ctx.newPage();p.setDefaultTimeout(8000);const errs=[];p.on('pageerror',e=>{errs.push(e.message);console.log('PAGEERROR',e.stack.split('\n').slice(0,3).join(' | '))});p.on('console',m=>{if(m.type()==='error')console.log('console',m.text())});
+await p.goto('file://'+__dirname+'/../index.html');await p.waitForFunction(()=>G.mode==='title');return{b,p,errs,cdp:await ctx.newCDPSession(p),shot:n=>p.screenshot({path:OUT+n+'.png',scale:'css'})}};
+// start a new game quickly at a given state
+exports.play=async(p,f)=>{await p.evaluate(()=>{startWorld(newState(1));G.mode='play';Fx.show(false);UI.hud(true);UI.force();G.uiDirty=true;G.resize()});if(f)await p.evaluate(f)};

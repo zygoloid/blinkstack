@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blinkstack</title>
+<meta name="claude:search" content="Blinkstack is a portrait phone game: a blocky pixel-art platformer where you climb a round tower of nine floors, dig, build and craft by touching the blocks, flick ink monsters away and befriend 41 creatures disguised as blocks. Turn-based tussles are fought by drawing lines through matching elemental tiles, and creatures are caught by petting them. A cosy bedtime-themed mix of a block-building sandbox, a tower climb and a monster-collecting RPG.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#241a3c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="world"></canvas>
+  <div id="hud">
+    <div class="row"><div id="hearts"></div><div class="sp"></div><button class="pill" id="alt" aria-label="Tower map"><svg viewBox="0 0 20 28" shape-rendering="crispEdges"><path fill="#ffd166" d="M4 3h12v23H4z"/><path fill="#b8862c" d="M4 9h12v2H4zM4 16h12v2H4zM13 3h3v23h-3z"/><path fill="#fff2d8" d="M6 5h2v2H6zM11 5h2v2h-2z"/></svg><span>0</span></button></div>
+    <button class="pill" id="goal"><canvas width="24" height="24"></canvas><span></span><div id="shards"></div></button>
+    <div id="dream"><div><b></b><span></span></div><button>Wake up</button></div>
+  </div>
+  <div id="banner"><h1></h1><p></p></div>
+  <div id="deck">
+    <button id="ctx"></button>
+    <div id="bar"><div id="slots"></div><button id="bag">Bag</button></div>
+    <div id="ctl">
+      <div id="pad"><div class="track"></div><div id="moon"></div></div>
+      <button id="pow" class="sew"><canvas width="80" height="80" class="pix"></canvas><span class="cd"></span><b></b></button>
+      <button id="jump" class="sew" aria-label="Jump"><svg viewBox="0 0 60 60"><path d="M12 34 30 14 48 34M30 18V48" fill="none" stroke="#fff2d8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+  <div id="talk"><canvas class="pix"></canvas><h3></h3><div class="t"></div><u>Tap</u></div>
+  <div id="sheet"><div id="tabs"></div><div id="pane"></div></div>
+  <canvas id="fx"></canvas>
+  <div id="toasts"></div>
+  <div id="card"></div>
+  <div id="shade"></div>
+</div>
+<div id="turn">Towers are tall. Please hold your phone upright.</div>
+<script src="src/util.js"></script>
+<script src="src/data.js"></script>
+<script src="src/art.js"></script>
+<script src="src/world.js"></script>
+<script src="src/physics.js"></script>
+<script src="src/dreams.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/render.js"></script>
+<script src="src/battlecore.js"></script>
+<script src="src/battle.js"></script>
+<script src="src/ending.js"></script>
+<script src="src/game.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/cloud.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
