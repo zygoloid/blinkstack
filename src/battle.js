@@ -136,7 +136,7 @@ const Battle = (() => {
   function drawEvo() {
     const c = g(), w = Fx.w, h = Fx.h, e = evo, q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#2b2350'); q.addColorStop(1, '#7a4a9c'); c.fillStyle = q; c.fillRect(0, 0, w, h); c.save(); c.translate(w / 2, h * .42); for (let i = 0; i < 12; i++) { c.rotate(TAU / 12); c.fillStyle = `rgba(255,220,140,${.06 + Math.min(.12, e.t * .04)})`; c.beginPath(); c.moveTo(0, 0); c.lineTo(-40 + Math.sin(t) * 8, -h); c.lineTo(40, -h); c.fill(); } c.restore();
     const y = h * .52, done = e.t > 2.6, sw = Math.floor(e.t * (3 + e.t * 6)) % 2, id = done || (e.t > .8 && sw) ? e.to : e.from, k = 6.6; drawBlink(c, id, w / 2, y, k * (done ? 1 + Math.max(0, .3 - (e.t - 2.6)) : 1 + Math.sin(e.t * 20) * .03), { sil: !done && e.t > .5, gold: e.gold, look: [0, 0], shut: done && e.t < 3.4, mood: 'joy' }); if (e.t > 2.5 && e.t < 2.9) { c.fillStyle = `rgba(255,255,255,${1 - (e.t - 2.5) / .4})`; c.fillRect(0, 0, w, h); }
-    if (!done) Fx.text('Hm? ' + DEX[e.from].n + ' is wobbling...', w / 2, h * .16, 22); else { Fx.text(DEX[e.to].n + '!', w / 2, h * .16, 42, '#ffd166'); c.font = '700 16px Nunito'; wrapText(DEX[e.to].d, w / 2, h * .66, w - 60, 23); if (e.t > 4.2) Fx.text('Tap to go on', w / 2, h * .88, 18, 'rgba(255,242,216,.8)', { flat: 1 }); }
+    if (!done) Fx.text('Hm? ' + DEX[e.from].n + ' is changing...', w / 2, h * .16, 22); else { Fx.text(DEX[e.to].n + '!', w / 2, h * .16, 42, '#ffd166'); c.font = '700 16px Nunito'; wrapText(DEX[e.to].d, w / 2, h * .66, w - 60, 23); if (e.t > 4.2) Fx.text('Tap to go on', w / 2, h * .88, 18, 'rgba(255,242,216,.8)', { flat: 1 }); }
   }
   X.state = () => ({ st, pet, lay, T0, path }); X.pet = () => pet;
   return X;

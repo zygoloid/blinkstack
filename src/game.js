@@ -113,6 +113,7 @@ function coach() { // one gentle hint at a time, each only once
   if (s.dug < 1 && s.time > 12) return tip('dig', 'Touch a block and hold to dig. Red bushes have berries.', 'berry');
   if (!s.tips.blink && G.wild.some(b => seen(b, 5))) return tip('blink', 'Did that block just BLINK? Tap it.', '@npc0');
   if (!s.tips.night && night() > .6 && G.mobs.some(m => seen(m, 7))) return tip('night', 'Smudges! Swipe them off the screen with a finger.', 'goo');
+  if (!s.tips.shark && G.mobs.some(m => m.k === 'shark' && seen(m, 7))) return tip('shark', 'A shark! It stays in the water. Swipe it to send it flying.', 'shell');
   if (!s.tips.climb && CLIMB[w.get(Math.floor(p.x), Math.floor(p.y))]) return tip('climb', 'Push the moon up to climb.', 'ladder');
   if (!s.tips.air && p.head) return tip('air', 'Ten seconds of air! Push the moon to swim. Bubbles refill you.', 'glass');
   if (!s.tips.map && s.f[0].b && s.time > 200) return tip('map', 'Pinch the world to see the whole tower.', '@up');
@@ -151,11 +152,11 @@ function gust(ux, uy) { const p = G.p; if (G.gusts >= 2) { say(p.x, p.y - 1, 'Ou
 const nearest = (arr, x, y, r) => { let b = null, bd = r; for (const o of arr) { if (o.dead) continue; const d = Math.hypot(dX(o.x, x), (o.y - .1) - y); if (o.k === 'chest' || o.k === 'bed') d += .6; if (d < bd) { bd = d; b = o; } } return b; };
 
 // ---- Smudges ----
-function flick(m, vx, vy) { const s = Math.hypot(vx, vy) || 1, k = clamp(s, 14, 26) / s; m.fl = true; m.held = false; m.vx = vx * k; m.vy = vy * k; m.ft = 0; m.spin = sign(vx) * 14; G.s.flicks++; Sound.play('flick'); buzz(15); tip('flick', 'Fling! Smudges burst when they hit something.', 'goo'); }
+function flick(m, vx, vy) { const s = Math.hypot(vx, vy) || 1, k = clamp(s, 14, 26) / s; m.fl = true; m.held = false; m.vx = vx * k; m.vy = vy * k; m.ft = 0; m.spin = sign(vx) * 14; G.s.flicks++; Sound.play('flick'); buzz(15); tip('flick', 'Fling! They burst when they hit something.', 'goo'); }
 function popMob(m) {
-  if (m.dead) return; m.dead = true; Sound.play('pop'); burst(m.x, m.y, ['#4a2f78', '#8f5fd8', '#23153f'], 14, 7);
+  if (m.dead) return; m.dead = true; Sound.play('pop'); burst(m.x, m.y, m.k === 'shark' ? ['#a3adbd', '#ffffff', '#bfefff'] : ['#4a2f78', '#8f5fd8', '#23153f'], 14, 7);
   const f = G.floor, drop = (k, n = 1) => { for (let i = 0; i < n; i++) G.loose.push({ k, x: m.x, y: m.y, vx: (Math.random() - .5) * 6, vy: -5, t: 0 }); };
-  if (m.k === 'flit') { drop('fluff', 1 + (Math.random() < .5 ? 1 : 0)); if (f >= 5 && Math.random() < .75 || f === 1 && Math.random() < .15) drop('feather'); } else { drop('goo', m.k === 'spike' ? 2 : 1); if (m.k === 'puff') drop('fluff'); }
+  if (m.k === 'flit') { drop('fluff', 1 + (Math.random() < .5 ? 1 : 0)); if (f >= 5 && Math.random() < .75 || f === 1 && Math.random() < .15) drop('feather'); } else { drop('goo', m.k === 'spike' ? 2 : 1); if (m.k === 'puff' || m.k === 'shark') drop('fluff'); }
 }
 function hurt(n, fromX) {
   const p = G.p, s = G.s; if (p.hurtT > 0 || G.mode !== 'play') return; p.hurtT = 1.3; s.hp -= n; G.regen = -6; shake(.25); buzz(40); Sound.play('ouch'); burst(p.x, p.y, ['#ff6f9f', '#ffd0e0'], 8, 5);
@@ -171,7 +172,7 @@ function spawnMob() {
   const b = G.w.spots[f].bed; if (Math.abs(wrapD(p.x - b.x)) < 9 && Math.abs(p.y - b.y) < 6) return;
   for (let i = 0; i < 14; i++) {
     const a = Math.random() * TAU, d = 9 + Math.random() * 5, x = Math.floor(p.x + Math.cos(a) * d * .8), y = Math.floor(p.y + Math.sin(a) * d); if (Math.abs(x - p.x) < 7 && Math.abs(y - p.y) < 10 || floorOf(y) !== f) continue;
-    let k = fl.mobs[Math.floor(Math.random() * fl.mobs.length)]; const t = G.w.get(x, y), wet = t === T.water; if (wet) k = 'puff'; else if (t !== 0) continue;
+    let k = fl.mobs[Math.floor(Math.random() * fl.mobs.length)]; const t = G.w.get(x, y), wet = t === T.water; if (wet) k = 'shark'; else if (t !== 0) continue;
     if ((k === 'blob' || k === 'spike') && !SOLID[G.w.get(x, y + 1)]) { if (fl.mobs.includes('flit') && f !== 0) k = 'flit'; else continue; } if (f === 2 && !wet && k === 'puff') continue; if (lit(x, y)) continue;
     G.mobs.push({ k, x: x + .5, y: y + .5, vx: 0, vy: 0, hw: .4, hh: .36, g: 1, t: Math.random() * 9, ab: {}, gear: {}, face: 1, spin: 0, rot: 0 }); return;
   }
@@ -189,6 +190,11 @@ function updateMob(m, dt) {
     moveX(w, m, m.vx * dt);
   } else if (m.k === 'spike') { m.vy += 30 * dt; if (moveY(w, m, m.vy * dt)) m.vy = 0; if (moveX(w, m, m.face * 1.7 * dt) || !SOLID[w.get(Math.floor(m.x + m.face * .6), Math.floor(m.y + .8))]) m.face *= -1; m.rot = Math.sin(m.t * 4) * .15; }
   else if (m.k === 'flit') { const a = dist < 9 ? 1 : 0; m.vx = approach(m.vx, a * sign(dx) * 2.7 + Math.sin(m.t * 1.3) * 1.2, 6 * dt); m.vy = approach(m.vy, a * clamp(dy, -1, 1) * 1.8 + Math.sin(m.t * 5) * 2, 14 * dt); moveX(w, m, m.vx * dt); moveY(w, m, m.vy * dt); m.face = sign(m.vx) || 1; }
+  else if (m.k === 'shark') { // cruises, turns at walls, and only follows somebody who is in the water with it
+    const sea = (x, y) => w.get(Math.floor(x), Math.floor(y)) === T.water, hunt = p.wet && dist < 7; if (hunt && Math.abs(dx) > .5) m.face = sign(dx); else if (!hunt && !sea(m.x + m.face * 1.1, m.y)) m.face *= -1;
+    m.vx = approach(m.vx, m.face * (hunt ? 1.5 : 1.1), 3 * dt); m.vy = approach(m.vy, hunt ? clamp(dy, -1, 1) * 1.1 : Math.sin(m.t * 1.5) * .35, 3 * dt);
+    if (!sea(m.x, m.y)) m.vy = 3; else { if (!sea(m.x + sign(m.vx) * .6, m.y)) m.vx = 0; if (!sea(m.x, m.y + sign(m.vy) * .5)) m.vy = 0; } moveX(w, m, m.vx * dt); moveY(w, m, m.vy * dt); m.rot = clamp(m.vy * .25, -.35, .35) * m.face;
+  }
   else { const wet = WET[w.get(Math.floor(m.x), Math.floor(m.y))]; m.vx = approach(m.vx, sign(dx) * (dist < 7 ? .9 : .3), 2 * dt); m.vy = approach(m.vy, (dist < 7 ? clamp(dy, -1, 1) * .8 : 0) + Math.sin(m.t * 2) * .7 + (G.floor === 2 && !wet ? 3 : 0), 3 * dt); moveX(w, m, m.vx * dt); moveY(w, m, m.vy * dt); }
   if (dist > 24) m.dead = true;
   if (dist < .78 && Math.abs(dx) < .72 && !m.dead) {
