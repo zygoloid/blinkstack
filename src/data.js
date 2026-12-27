@@ -101,6 +101,7 @@ const ITEM_INFO = {
 };
 // passive gadgets are used the moment they are made
 const GADGETS = ['thimble1', 'thimble2', 'thimble3', 'thimble4', 'thimble5', 'helmet', 'hat', 'magnet', 'socks', 'pillowpack', 'mitten'];
+const WEAR = ['hat', 'helmet', 'magnet', 'mitten', 'pillowpack', 'socks']; // the ones Pip puts on; thimbles go on The Thumb
 const RECIPES = [ // a, count, b, count, out, count, note
   ['log', 1, 'log', 1, 'planks', 6, 'Good for building up.'],
   ['planks', 4, 'log', 2, 'thimble1', 1, 'Fits The Thumb. Digs stone and coal.'],

@@ -1,0 +1,13 @@
+// new-idea badge on the bag, the Pip page, and clothes on Pip in every pose
+const {open,play}=require('./lib');(async()=>{const S=[];const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1};
+const{b,p,errs,shot}=await open({device:process.argv[2]});const w=t=>p.waitForTimeout(t),ev=(f,a)=>p.evaluate(f,a),sh=async n=>{await shot('w'+n);S.push('w'+n)};
+await play(p,()=>{befriend(3,8);G.s.time=0});await w(300);ok(await ev(()=>!document.querySelector('#bag i')),'no badge with nothing to make');
+await ev(()=>give('log',2));await w(900);ok(await ev(()=>!!document.querySelector('#bag i canvas')&&/something new: Planks/.test(document.querySelector('#toasts').textContent)),'badge shows a picture and a message names Planks');await sh(1);
+await ev(()=>{UI.openBag('More');UI.closeBag()});await ev(()=>UI.openBag());await w(200);ok(await ev(()=>document.querySelector('#tabs .on').textContent==='Bowl'&&/Planks/.test(document.querySelector('.rec.new').textContent)),'bag opens on the new idea');await sh(2);
+await ev(()=>UI.closeBag());await w(700);ok(await ev(()=>!document.querySelector('#bag i')&&G.s.told.planks===2&&has('log',2)),'badge gone after looking, though it can still be made');
+await ev(()=>{for(const k of['glass','kelp','copper','torch','goo','fluff','cloud','feather','crystal'])give(k,20,1);UI.openBag('Pip')});await w(150);await sh(3);await ev(()=>UI.closeBag());
+await ev(()=>{UI.craftById('hat')});await w(250);await sh(4);await ev(()=>UI.closeCard());await ev(()=>{for(const k of['helmet','magnet','mitten','pillowpack','socks']){UI.craftById(k);UI.closeCard()}G.s.tier=2;G.s.ab.climb=1;UI.openBag('Pip')});await w(200);await sh(5);
+await p.locator('#pane .rec button').nth(1).click();await w(100);ok(await ev(()=>G.s.hide.helmet===1&&G.p.gear.helmet===1),'hiding the helmet keeps its effect');await sh(6);await ev(()=>{UI.closeBag();saveGame()});await w(500);await sh(7);
+const load=await ev(()=>{const t=JSON.parse(G.lastSave);delete t.hide;delete t.told;startWorld(loadSave(JSON.stringify(t)));G.mode='play';UI.force();return!!G.s.hide&&!!G.s.told});ok(load,'saves from before this change load');
+await ev(()=>{G.s.hide={};dress();const c=document.createElement('canvas');c.id='all';c.width=24*6*6;c.height=26*6*3;c.style.cssText='position:fixed;left:0;top:0;width:390px;z-index:99;background:#8fc7dc';const g=c.getContext('2d');g.imageSmoothingEnabled=false;let i=0;for(const k in A.pip)for(const im of A.pip[k]){g.drawImage(im,(i%6)*144,(i/6|0)*156,144,156);i++}document.body.append(c)});await sh(8);
+ok(!errs.length,'no script errors');require('child_process').execFileSync('python3',[__dirname+'/sheetit.py','Ywear','4',...S]);await b.close()})().catch(e=>{console.log('CRASH',e.message);process.exit(1)})

@@ -215,15 +215,18 @@ function drawBlink(g, id, x, y, k, o = {}) {
 }
 
 // ---- people ----
-function paintPip(pose, f) {
+function paintPip(pose, f, wear = {}) {
   const cv = mkCanvas(24, 26), p = painter(cv.getContext('2d'));
   const skin = '#f2b48a', pj = '#5cc8b0', pd = '#3a9a8c', cream = '#fff2d8';
   const run = pose === 'run', bob = run ? [0, -1, 0, 0, -1, 0][f] : pose === 'idle' && f === 1 ? 1 : 0, y = 24 + bob, ly = 24;
   const legs = { run: [[-4, 0, 3, -1], [-2, 0, 1, -2], [0, 0, 0, 0], [3, -1, -4, 0], [1, -2, -2, 0], [0, 0, 0, 0]][f], jump: [-3, -2, 2, 0], fall: [-4, -1, 3, -1], climb: f ? [-2, -2, 1, 0] : [-2, 0, 1, -2], swim: f ? [-3, 0, 2, -1] : [-2, -1, 3, 0] }[pose] || [-2, 0, 1, 0];
   p(11 + legs[0], ly - 3 + legs[1], 3, 3, pd); p(11 + legs[2], ly - 3 + legs[3], 3, 3, pj); p(11 + legs[0], ly - 1 + legs[1], 4, 1, '#ff7a66'); p(11 + legs[2], ly - 1 + legs[3], 4, 1, '#ff7a66');
+  if (wear.socks) for (const [i, c] of [[0, '#7fe0b0'], [2, '#ffd166']]) { p(11 + legs[i], ly - 3 + legs[i + 1], 3, 1, '#fff'); p(11 + legs[i], ly - 2 + legs[i + 1], 4, 2, c); }
+  const pack = x => { p(x, y - 9, 6, 7, '#fff'); p(x - 1, y - 8, 1, 5, '#fff'); p(x, y - 3, 6, 1, '#cdb8e8'); p(x + 1, y - 6, 3, 1, '#ffb3c7'); }; if (wear.pillowpack && pose !== 'climb') pack(3);
   p(8, y - 8, 8, 6, pj); p(8, y - 8, 2, 6, pd); p(11, y - 7, 1, 5, cream); p(14, y - 7, 1, 5, cream);
+  if (wear.pillowpack && pose === 'climb') pack(9); if (wear.magnet && pose !== 'climb') { p(10, y - 7, 2, 4, '#ff5a6a'); p(14, y - 7, 2, 4, '#5a8aff'); p(10, y - 4, 6, 2, '#8a5ad0'); p(10, y - 7, 2, 1, '#fff'); p(14, y - 7, 2, 1, '#fff'); }
   const arm = { jump: [5, -11, 16, -11], fall: [5, -10, 17, -10], climb: f ? [15, -12, 15, -8] : [15, -9, 15, -12], swim: f ? [4, -7, 16, -9] : [5, -9, 17, -7], glide: [6, -17, 15, -17] }[pose] || (run ? (f % 3 ? [6, -7, 16, -8] : [7, -6, 15, -6]) : [6, -7, 16, -7]);
-  for (const i of [0, 2]) { p(arm[i], y + arm[i + 1], 3, 4, pj); p(arm[i], y + arm[i + 1] + (arm[i + 1] < -9 ? -1 : 3), 3, 2, skin); }
+  for (const i of [0, 2]) { p(arm[i], y + arm[i + 1], 3, 4, pj); p(arm[i], y + arm[i + 1] + (arm[i + 1] < -9 ? -1 : 3), 3, 2, skin); if (wear.mitten) { const my = y + arm[i + 1] + (arm[i + 1] < -9 ? -3 : 2); p(arm[i] - (i ? 0 : 1), my, 4, 4, '#ff7a90'); p(arm[i] - (i ? 0 : 1), my, 2, 1, '#ffc0c8'); } }
   p(6, y - 17, 12, 9, skin); p(6, y - 10, 12, 2, '#dc9a72'); p(16, y - 15, 2, 7, '#dc9a72');
   p(5, y - 18, 14, 3, cream); p(5, y - 16, 14, 1, '#e0c8a8'); p(6, y - 21, 12, 3, '#ff7a66'); p(8, y - 23, 8, 2, '#ff7a66'); p(8, y - 23, 4, 1, '#ffb3a0');
   p(5, y - 15, 1, 4, '#6a3f2a'); p(6, y - 15, 2, 2, '#6a3f2a');
@@ -234,7 +237,10 @@ function paintPip(pose, f) {
     if (!shut) { p(11, y - 13, 2, 3, '#241a3c'); p(16, y - 13, 2, 3, '#241a3c'); }
     p(9, y - 10, 2, 1, '#ff8f8f'); p(17, y - 10, 1, 1, '#ff8f8f'); p(13, y - 9, 2, 1, pose === 'fall' ? '#8a3a3a' : '#b06a4a');
   }
-  outline(cv, '#241a3c'); return cv;
+  if (wear.hat) { p(14, y - 22, 5, 5, '#c98a2c'); p(15, y - 21, 3, 3, '#fffbd0'); p(16, y - 23, 1, 1, '#c98a2c'); }
+  outline(cv, '#241a3c');
+  if (wear.helmet) { const g = cv.getContext('2d'), cy = y - 14.5; for (let j = 0; j < 26; j++) for (let i = 0; i < 24; i++) { const d = Math.hypot(i + .5 - 12, j + .5 - cy); if (d < 10.6) { g.fillStyle = d > 9.5 ? 'rgba(225,250,255,.95)' : 'rgba(170,235,255,.2)'; g.fillRect(i, j, 1, 1); } } p(6, y - 20, 2, 3, '#fff'); p(8, y - 22, 2, 1, '#fff'); p(8, y - 5, 8, 1, '#5fb0c8'); }
+  return cv;
 }
 function paintNPC(n, i) {
   const cv = mkCanvas(24, 28), p = painter(cv.getContext('2d')), sk = ['#f2c7a5', '#c98a62', '#e8b088', '#8f5a3c', '#e0a07a', '#f5d0b0', '#f0c0a0', '#d8a078'][i % 8];
@@ -254,10 +260,13 @@ function paintWink() {
   return cv;
 }
 function buildPeople() {
-  const P = A.pip, mk = (n, ...f) => P[n] = f.map(k => paintPip(n, k));
-  mk('idle', 0, 1, 2); mk('run', 0, 1, 2, 3, 4, 5); mk('jump', 0); mk('fall', 0); mk('climb', 0, 1); mk('swim', 0, 1); mk('glide', 0); mk('sleep', 0);
-  A.npc = NPC.map(paintNPC); A.wink = paintWink();
+  A.dress({}); A.npc = NPC.map(paintNPC); A.wink = paintWink();
 }
+let dressed = '';
+A.dress = wear => { // paint Pip again in whatever Pip has on
+  const key = Object.keys(wear).sort().join() + '.'; if (key === dressed) return; dressed = key; const P = A.pip, mk = (n, ...f) => P[n] = f.map(k => paintPip(n, k, wear));
+  mk('idle', 0, 1, 2); mk('run', 0, 1, 2, 3, 4, 5); mk('jump', 0); mk('fall', 0); mk('climb', 0, 1); mk('swim', 0, 1); mk('glide', 0); mk('sleep', 0);
+};
 // ---- Smudges ----
 function buildMobs() {
   const mk = (w, h, f) => { const c = mkCanvas(w, h); f(painter(c.getContext('2d'))); outline(c, '#c26bff', 170); return c; };

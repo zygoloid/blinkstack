@@ -6,7 +6,7 @@ const G = { mode: 'title', w: null, tower: null, p: null, t: 0, cam: { x: 0, y: 
 function newState(seed) {
   return {
     v: 1, seed, inv: {}, mine: [], seen: {}, got: {}, ab: {}, gear: {}, tier: 0, hp: 5, hpMax: 5, bed: null, top: 0, day: .15, time: 0, pets: 0, steps: 0, dug: 0, flicks: 0, tussles: 0, best: 0, falls: 0,
-    f: Array.from({ length: FLOORS }, () => ({ a: 0, b: 0, c: 0, st: 0, met: 0, asked: 0, boss: 0, wink: 0 })), chests: {}, regrow: [], made: {}, tips: {}, sel: null, order: [], pos: null, done: 0, diff: [], last: Date.now(), mute: 0, rumble: 1, lefty: 0, goal: 0,
+    f: Array.from({ length: FLOORS }, () => ({ a: 0, b: 0, c: 0, st: 0, met: 0, asked: 0, boss: 0, wink: 0 })), chests: {}, regrow: [], made: {}, tips: {}, sel: null, order: [], pos: null, done: 0, hide: {}, told: {}, diff: [], last: Date.now(), mute: 0, rumble: 1, lefty: 0, goal: 0,
   };
 }
 const S = () => G.s;
@@ -21,7 +21,7 @@ function tip(key, text, icon) { const s = G.s; if (s.tips[key]) return; s.tips[k
 
 // ---- set-up, save, load ----
 function startWorld(state) {
-  G.s = state; const w = G.tower = genTower(state.seed); w.diff = new Map();
+  G.s = state; dress(); const w = G.tower = genTower(state.seed); w.diff = new Map();
   for (let i = 0; i < state.diff.length; i += 2) { w.t[state.diff[i]] = state.diff[i + 1]; w.diff.set(state.diff[i], state.diff[i + 1]); }
   G.w = w; G.mobs = []; G.wild = []; G.loose = []; G.parts = []; G.texts = []; G.cracks = []; G.trail = []; G.bombs = []; G.grow = [];
   const b = state.bed || w.spots[0].bed, at = state.pos || [b.x - 2.5, b.y + .5];
@@ -40,8 +40,9 @@ function saveGame() {
 function loadSave(txt) {
   try { const s = JSON.parse(txt); if (!s || s.v !== 1 || !Array.isArray(s.f)) return null; return Object.assign(newState(s.seed), s); } catch (e) { return null; }
 }
+function dress() { const o = {}; if (G.s) for (const k of WEAR) if (G.s.gear[k] && !G.s.hide[k]) o[k] = 1; A.dress(o); } // hiding is only for looks
 function wipeSave() { // forget this tower everywhere, so that the title offers a new one
-  G.wiped = G.s ? G.s.seed : -1; G.s = null; G.hotSave = null; G.lastSave = null; try { localStorage.removeItem(SAVE_KEY); } catch (e) { G.noStore = true; } Cloud.clear();
+  G.wiped = G.s ? G.s.seed : -1; G.s = null; dress(); G.hotSave = null; G.lastSave = null; try { localStorage.removeItem(SAVE_KEY); } catch (e) { G.noStore = true; } Cloud.clear();
 }
 function readSave() { let t = null; try { t = localStorage.getItem(SAVE_KEY); } catch (e) { G.noStore = true; } return t ? loadSave(t) : G.hotSave ? loadSave(G.hotSave) : null; }
 
