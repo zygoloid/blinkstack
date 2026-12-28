@@ -262,7 +262,7 @@ function genFloor(w, f, r, seed) {
 
 // opens the hole once a guardian has moved
 function openGate(w, f) {
-  const top = floorTop(f), gx = GATES[f];
+  const top = floorTop(f), gx = (w.gate || GATES)[f];
   for (let i = 0; i < 2; i++) for (let l = 0; l < 2; l++) w.set(gx + i, top + l, T.ladder);
   if (f === 8) for (let i = 0; i < 2; i++) for (let l = -1; l < 0; l++) w.set(gx + i, top + l, T.ladder);
 }

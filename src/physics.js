@@ -80,12 +80,12 @@ function stepBody(p, i, w) {
     else if (p.buf > 0 && p.hops > 0 && !p.ground) { p.hops--; p.vy = -PH.jump * .92; p.buf = 0; p.cut = true; ev.push('hop'); }
     if (!p.cut && !i.jump && p.vy < -4 && !(dream && w.dream.flip)) { p.vy *= .55; p.cut = true; }       // let go early = short hop
     // gravity, wind, glide, fly
-    let gr = PH.grav * G; if (Math.abs(p.vy) < 2 && i.jump) gr *= .6;
+    let gr = PH.grav * G * (w.grav || 1); if (Math.abs(p.vy) < 2 && i.jump) gr *= .6;
     if (p.stomp) gr *= 2.4;
     p.flying = false;
     if (i.jump && !p.ground && !p.stomp && !dream) {
       if ((ab.wings || ab.bigwings) && p.vy > -3.5 && (p.wing > 0 || ab.bigwings) && (p.flyArm || p.flyT > 0)) { p.flying = true; p.vy = approach(p.vy, -5.6, 48 * dt); gr = 0; if (!ab.bigwings) p.wing -= dt / (p.gear.pillowpack ? 4.2 : 2.1); }
-      else if (ab.kite && p.vy > 0) p.gliding = true;
+      else if (ab.kite && p.vy > 0 && (!w.bouncy || p.flyArm)) p.gliding = true;
     }
     if (i.press && !p.ground) p.flyArm = true; if (p.ground || !i.jump) p.flyArm = false; // needs a fresh press in the air
     if (here === T.wind || feet === T.wind) { if (p.gliding || p.flying || (ab.kite && i.jump)) { p.vy = approach(p.vy, -7.5, 60 * dt); gr = 0; p.gliding = true; } else if (dream) { p.vy = approach(p.vy, -6, 50 * dt); gr = 0; } else gr *= .55; }

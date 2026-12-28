@@ -110,3 +110,4 @@ textarea{width:100%;height:76px;border-radius:12px;border:3px solid #c8b6dc;back
 .legend{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font-size:12.5px;margin-bottom:8px}.legend canvas{width:28px;height:28px;margin:0 auto}
 #turn{display:none;position:fixed;inset:0;z-index:99;background:var(--ink);place-items:center;text-align:center;font:700 24px 'Jersey 15';padding:30px}
 @media (orientation:landscape) and (max-height:480px){#turn{display:grid}}
+.sleepers{width:100%;margin-bottom:6px}.sleepers .rec{width:100%;border:0;text-align:left;color:var(--ink);font-family:inherit;min-height:58px}.sleepers .rec canvas{width:44px;height:44px}.sleepers .rec b{display:block;font-size:20px}

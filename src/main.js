@@ -30,7 +30,7 @@
     if (G.mode === 'battle') { Battle.update(dt); if (G.mode === 'battle' && !G.nodraw) Battle.draw(); } else if (G.mode === 'map') Tower.drawMap(dt); else if (G.mode === 'end') Ending.draw(dt); else if (!G.nodraw) Render.draw(); UI.frame(); perf.up.push(b - a); perf.dr.push(performance.now() - b);
   }
   function begin() {
-    Sound.init(); Sound.play('shard'); buzz(40); const fresh = !resume; UI.fade(null, () => { startWorld(resume || newState(pickSeed())); G.mode = 'play'; Fx.show(false); UI.hud(true); UI.lefty(); Sound.mute(G.s.mute); Sound.floor(G.floor); UI.force(); G.uiDirty = true; resize(); UI.refresh(); if (fresh) intro(); else homecoming(); });
+    Sound.init(); Sound.play('shard'); buzz(40); const fresh = !resume; UI.fade(null, () => { startWorld(resume || newState(pickSeed())); G.mode = 'play'; Fx.show(false); UI.hud(true); UI.lefty(); Sound.mute(G.s.mute); Sound.floor(G.floor); UI.force(); G.uiDirty = true; resize(); UI.refresh(); if (fresh) intro(); else if (!Away.resume()) homecoming(); });
   }
   G.toTitle = () => { // start all over: back to the first screen, with nothing to resume
     wipeSave(); resume = null; live.clear(); G.fingers.clear(); G.mode = 'title'; UI.hud(false); Fx.show(true); resize(); Tower.rearm(); Tower.initTitle(7);
@@ -44,9 +44,9 @@
   // the account holds a save too. Same tower: the newer one wins quietly on the title. Otherwise ask, and write nothing over it until we know.
   function found(s) {
     if (s.seed === G.wiped) { Cloud.allow(); if (G.s) saveGame(); else Cloud.clear(); return; } // the tower that was just thrown away
-    const mine = G.mode === 'title' ? resume : G.s, take = () => { Cloud.allow(); if (G.mode === 'title') { resume = s; Tower.initTitle(s.seed); } else { startWorld(s); G.mode = 'play'; UI.force(); G.uiDirty = true; saveGame(); } };
+    const mine = G.mode === 'title' ? resume : G.s, take = () => { Cloud.allow(); if (G.mode === 'title') { resume = s; Tower.initTitle(s.seed); } else { startWorld(s); G.mode = 'play'; Away.resume(); UI.force(); G.uiDirty = true; saveGame(); } };
     if (mine && mine.last >= s.last && mine.seed === s.seed) { Cloud.allow(); return; } if (G.mode === 'title' && (!mine || mine.seed === s.seed)) { take(); return; }
-    const ask = () => { if (G.mode !== 'play' || UI.busy() || G.w.dream) { setTimeout(ask, 700); return; } if (G.s.seed === s.seed && G.s.last >= s.last && mine === G.s && G.s.time >= s.time) { Cloud.allow(); return; } const at = `${FLOOR[s.top].n}, ${Object.keys(s.got).length} friend${Object.keys(s.got).length === 1 ? '' : 's'}, ${Math.round(s.time / 60)} minutes`; UI.card({ title: 'Another tower!', text: `Your Claude account remembers a game: ${at}. Go back to that one, or stay here? The other one will be forgotten.`, icon: A.icon.bed, buttons: [['Go back to it', '', 1], ['Stay here', 'alt', 0]] }, v => { if (v) take(); else Cloud.allow(); }); }; ask();
+    const ask = () => { if (G.mode !== 'play' || UI.busy() || G.w.dream) { setTimeout(ask, 700); return; } if (G.s.seed === s.seed && G.s.last >= s.last && mine === G.s && G.s.time >= s.time) { Cloud.allow(); return; } const at = `${s.trip === null ? HOME.FLOOR[s.top].n : 'walking with Nod'}, ${Object.keys(s.got).length} friend${Object.keys(s.got).length === 1 ? '' : 's'}, ${Math.round(s.time / 60)} minutes`; UI.card({ title: 'Another tower!', text: `Your Claude account remembers a game: ${at}. Go back to that one, or stay here? The other one will be forgotten.`, icon: A.icon.bed, buttons: [['Go back to it', '', 1], ['Stay here', 'alt', 0]] }, v => { if (v) take(); else Cloud.allow(); }); }; ask();
   }
   function boot(hot) {
     if (hot && hot.save) G.hotSave = hot.save; buildArt(); Render.init(world); Fx.init(fx); UI.init(); resume = readSave(); booted = true; resize(); UI.hud(false); Fx.show(true); G.mode = 'title'; Tower.initTitle(resume ? resume.seed : 7); if (hot && hot.save && resume) begin(); Cloud.init(found); requestAnimationFrame(t => { last = t; frame(t); });

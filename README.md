@@ -18,6 +18,8 @@ To host it on GitHub Pages: Settings, Pages, "Deploy from a branch", `main`, `/ 
 ## Where things are
 
 - `src/`: the game. `world.js` builds towers, `data.js` holds creatures, recipes and dialogue, `main.js` starts it.
+- `src/sleepers.js` and `src/away.js`: the other giants, for after the ending. The first holds their Blinks, people and
+  dialogue, the second builds their towers and does the travelling.
 - `DESIGN.md`: how the genres were bent to fit a phone.
 - `REPORT.md`: a review of the game, its weak spots and ideas for more.
 - `test/`: checks and simulated players. Most need [Playwright](https://playwright.dev) with Chromium; the contact
@@ -25,6 +27,10 @@ To host it on GitHub Pages: Settings, Pages, "Deploy from a branch", `main`, `/ 
 
 Saves live in the browser. A change to `src/world.js` shifts blocks in existing saves, and the towers listed in
 `src/main.js` must then be checked again with `node test/pick.js 1 71`.
+
+The other giants reuse floors from those towers. `node test/away.js 0 5` checks that each can be climbed,
+`node test/away.js table 7 1` finds which towers suit a kind of floor in a given place (the `FITS` list in `src/away.js`),
+and `node test/awaye2e.js 0 1` plays them. `node test/dreams.js away` solves their dreams.
 
 ## Fonts
 

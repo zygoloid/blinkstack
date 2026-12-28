@@ -25,3 +25,10 @@ legendary finger from the sky. The blocks blink. The floors have oddly anatomica
 | Fingers block the view | Dream rooms make that the mechanic: finger = torch, bridge, wind, pause |
 | Phone put away | Blinks at home keep digging while you are gone |
 | Final boss | Is not a boss |
+
+## After the ending
+Nod stands up and can see other hills. From any bed, Nod walks to six more sleeping giants, in order, then to new ones without end.
+- Each is three floors, three people, three dreams and two guardians, with one odd rule: hiccups, moon feet, gold dust, bouncy ground, always night. Dot, the last, has a different one on each floor.
+- Kite and wings stop working on a sleeping giant until its statues are found, so climbing matters again. Everything else comes along.
+- Floors are made by the same generator as Nod's, from towers known to be climbable, then turned so the holes line up. Nod's own tower is never touched: it is packed away in the save and comes back as it was.
+- Awake giants stand on the horizon at the top of Nod, and join the walk.

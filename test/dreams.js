@@ -1,6 +1,7 @@
 // Plays every dream room with the real physics. Search is over landings (macro-jumps); rooms run in parallel processes.
 const {execFile}=require('child_process'),os=require('os');
-const L=require('./load')(['util','data','world','physics','dreams']);const {T,World,buildDream,DREAMS,SEG,newBody,stepBody,PH,HURT,SOLID}=L;
+const L=require('./load')(['util','data','sleepers','world','physics','dreams']);const {T,World,buildDream,DREAMS,SEG,SLEEPER,sleeperOf,sleeperDream,newBody,stepBody,PH,HURT,SOLID}=L;
+if(process.argv[2]==='away')process.env.AWAY=1;if(process.env.AWAY){DREAMS.length=0;for(let i=0;i<10;i++)for(const d of sleeperOf(i,28).d)DREAMS.push(sleeperDream(d))} // the other giants' dreams, and some of the endless ones
 function solve(d){
   const w=buildDream(d);let goal;for(let i=0;i<w.t.length;i++)if(w.t[i]===T.goal)goal={x:i%w.w+.5,y:(i/w.w|0)+.5};
   for(let i=0;i<w.t.length;i++)if(w.t[i]===T.ghost)w.live[i]=1e9;
@@ -31,7 +32,7 @@ function solve(d){
       if(r===1)return{ok:true,t:S.t,n};if(r<0||!p.ground)continue;add(p,S)}
   }
   return{ok:false,n,best}}
-const jobs=[...DREAMS.keys()].map(i=>['d',i]);for(const a in SEG)if(a!=='wet')for(let i=0;i<SEG[a].length;i++)jobs.push(['p',a,i]);
+const jobs=[...DREAMS.keys()].map(i=>['d',i]);if(!process.env.AWAY)for(const a in SEG)if(a!=='wet')for(let i=0;i<SEG[a].length;i++)jobs.push(['p',a,i]);
 if(process.argv[2]==='run'){const j=JSON.parse(process.argv[3]);let out=[];
   if(j[0]==='d'){const r=solve(DREAMS[j[1]]);out.push((r.ok?'ok   ':'FAIL ')+(j[1]+1)+' '+DREAMS[j[1]].n+'  solved in '+(r.t||0).toFixed(1)+'s of play, '+r.n+' tries '+(r.best??''))}
   else for(const b of['plain','bounce','ghost'])for(let k=0;k<3;k++){const r=solve({segs:[j[1],j[2],b,k],gust:j[1]==='gust',freeze:1});out.push((r.ok?'ok   ':'FAIL ')+'join '+j.slice(1)+'>'+b+k+' '+(r.best??''))}

@@ -171,6 +171,13 @@ function paintBlink(sp, gold) {
     chimneys() { p(x + 2, t - 8, 6, 9, d); p(x + 1, t - 9, 8, 3, a); p(x + w - 8, t - 5, 6, 6, d); p(x + w - 9, t - 6, 8, 3, a); p(x + 3, t - 11, 4, 2, '#ff7a2b'); p(x + w - 7, t - 8, 4, 2, '#ff7a2b'); },
     moustache() { p(m - 6, t - 5, 12, 5, '#3a3450'); p(m - 9, t - 1, 18, 2, '#3a3450'); p(m - 6, t - 2, 12, 1, a); },
     brain() { for (const [i, k, z] of [[-11, 5, 7], [-5, 8, 6], [1, 8, 6], [6, 5, 6]]) { p(m + i, t - k, z, k + 2, '#ffb8d4'); p(m + i, t - k, z, 1, '#ffe0ec'); p(m + i + z - 1, t - k + 1, 1, k, '#d06a98'); } p(m - 7, t - 2, 14, 1, '#d06a98'); },
+    cherry() { p(x + 1, t - 3, w - 2, 4, '#fff6ea'); p(x + 3, t - 5, w - 6, 3, '#fff6ea'); p(m - 2, t - 9, 4, 4, '#e0344f'); p(m - 1, t - 9, 1, 1, '#ff9fb0'); p(m + 1, t - 12, 1, 3, '#5a7a3a'); },
+    bubbles() { for (const [i, k, z] of [[-7, 5, 4], [-1, 9, 5], [5, 5, 3], [2, 12, 2]]) { p(m + i, t - k, z, z, '#e8fbff'); p(m + i, t - k, 1, 1, '#fff'); p(m + i + z - 1, t - k + z - 1, 1, 1, '#8fd8e8'); } },
+    moon() { p(m - 4, t - 10, 6, 2, '#fff3b0'); p(m - 6, t - 9, 4, 8, '#fff3b0'); p(m - 4, t - 2, 7, 2, '#fff3b0'); p(m + 2, t - 3, 2, 2, '#fff3b0'); p(m + 1, t - 9, 2, 1, '#fff3b0'); p(m - 6, t - 8, 1, 6, '#fffbe0'); p(m + 5, t - 9, 1, 1, '#fff'); p(m + 7, t - 5, 1, 1, '#fff'); },
+    coin() { p(m - 4, t - 9, 8, 9, '#ffd257'); p(m - 5, t - 7, 10, 5, '#ffd257'); p(m - 3, t - 7, 6, 5, '#e0a030'); p(m - 1, t - 8, 2, 7, '#fff0b0'); },
+    spring() { for (let i = 0; i < 4; i++) p(m - 4 + (i % 2), t - 2 - i * 2, 7, 1, '#b8c0d8'), p(m - 4 + (i % 2) * 6, t - 3 - i * 2, 1, 2, '#8890b0'); p(m - 4, t - 12, 8, 3, a); p(m - 4, t - 12, 8, 1, al); },
+    bow() { p(m - 9, t - 7, 7, 7, a); p(m + 2, t - 7, 7, 7, a); p(m - 7, t - 5, 3, 3, ad); p(m + 4, t - 5, 3, 3, ad); p(m - 2, t - 6, 4, 5, al); p(m - 9, t - 7, 7, 1, al); p(m + 2, t - 7, 7, 1, al); },
+    lantern() { p(m, t - 5, 1, 5, dk); p(m - 3, t - 12, 7, 8, '#4a3b2a'); p(m - 2, t - 11, 5, 6, a); p(m - 1, t - 10, 3, 3, '#fff'); p(m - 1, t - 14, 3, 2, '#4a3b2a'); },
     inkhorn() { for (const s of [0, 1]) { const q = s ? x + w - 6 : x; p(q, t - 5, 6, 6, c); p(s ? q + 4 : q - 2, t - 10, 4, 7, c); p(s ? q + 6 : q - 3, t - 12, 2, 4, a); } for (let i = 5; i < w - 5; i += 4) p(x + i, t - r.int(2, 6), 2, 6, c); },
   };
   if (tops[sp.top]) tops[sp.top]();
@@ -189,7 +196,7 @@ function buildBlinks() {
   DEX.forEach((sp, i) => {
     const n = paintBlink(sp, false), s = mkCanvas(BS, BS), g = s.getContext('2d');
     g.drawImage(n, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#1b1336'; g.fillRect(0, 0, BS, BS);
-    A.blink[i] = { n, g: i < NIGHTMARE ? paintBlink(sp, true) : n, s, ey: 34 - sp.s[1] + Math.round(sp.s[1] * .38), ex: Math.round(sp.s[0] * .24), es: sp.s[0] > 23 ? 5 : sp.s[0] > 15 ? 4 : 3 };
+    A.blink[i] = { n, g: i !== NIGHTMARE ? paintBlink(sp, true) : n, s, ey: 34 - sp.s[1] + Math.round(sp.s[1] * .38), ex: Math.round(sp.s[0] * .24), es: sp.s[0] > 23 ? 5 : sp.s[0] > 15 ? 4 : 3 };
   });
 }
 // draws a critter with live eyes. x,y = feet; k = pixels per art pixel; o = {flip,sx,sy,look:[dx,dy],shut,mood,gold,sil,rot}

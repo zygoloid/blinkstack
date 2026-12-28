@@ -3,7 +3,7 @@
 const W = 64, FH = 48, FLOORS = 9, TOP = 32, BASE = 16, H = TOP + FH * FLOORS + BASE;
 const floorTop = f => TOP + (FLOORS - 1 - f) * FH;           // first (highest) row of a floor
 const floorOf = y => clamp(FLOORS - 1 - Math.floor((y - TOP) / FH), 0, FLOORS - 1);
-const altitude = y => Math.max(0, Math.round(H - BASE - y));
+const altitude = y => Math.max(0, Math.round((Away.on ? floorTop(LOW - 1) : H - BASE) - y));
 
 // ---- tiles ----
 // s solid, h thimble tier needed (9 = never), t seconds to dig, d drop, pl can be placed, o one-way, c climbable,
@@ -216,7 +216,9 @@ const FLOOR = [
   { n: 'The Crown', sub: 'Shh', sky: ['#1a1440', '#4a2f7a'], amb: .55, el: [0, 1, 2, 3, 4, 3], wild: [14, 30, 26, 24, 5, 8], boss: 41, mobs: ['spike', 'flit', 'blob', 'puff'],
     ab: null, key: 0, bpm: 56, scale: [0, 2, 4, 7, 9] },
 ];
-const wildLevel = (f, r = .5) => Math.round(2 + f * 4 + r * 2);
+FLOOR.forEach((f, i) => { f.th = i; });                        // th: what kind of floor it is. On another giant the same place can hold a different kind
+const th = f => FLOOR[f].th;
+const wildLevel = (f, r = .5) => Math.round((FLOOR[f].lv || 2 + f * 4) + r * 2);
 
 const ABILITY = {
   climb: { n: 'Gecko Gloves', d: 'Push into any wall to climb it. Jump to leap off.', c: '#7be08a' },
