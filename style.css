@@ -37,6 +37,7 @@ canvas{display:block}
 #bag{flex:none;width:62px;height:46px;border-radius:12px;background:var(--mint);box-shadow:0 3px 0 #3c9a70;font-size:18px;position:relative}
 #bag i{position:absolute;right:-5px;top:-21px;width:34px;height:34px;border-radius:50%;background:var(--cream);display:grid;place-items:center;box-shadow:0 0 0 3px var(--coral);animation:bob 1s infinite;pointer-events:none}#bag i canvas{width:24px;height:24px}
 #mirror{display:grid;place-items:center;height:206px;border-radius:18px;background:linear-gradient(#9fd8e6 0 76%,#69b84c 76% 80%,#8a5a3c 80%);margin-bottom:14px}#mirror canvas{width:168px;height:182px;margin-top:-14px}
+.pick{display:flex;gap:6px;margin-bottom:10px}.pick button{flex:1;height:44px;border-radius:13px;background:#efe2f6;color:var(--ink);font-size:16px;padding:0}.pick button.on{background:var(--butter);box-shadow:0 0 0 3px var(--ink)}
 .rec.new{background:#ffe9a8;box-shadow:0 0 0 3px var(--coral)}#newbox:not(:empty){margin-bottom:16px;padding:0 3px}.rec.off canvas{opacity:.35}
 #ctl{display:flex;align-items:center;justify-content:space-between;height:clamp(112px,17vh,146px);touch-action:none}
 .lefty #ctl{flex-direction:row-reverse}
