@@ -11,6 +11,10 @@ const UI = (() => {
   X.init = () => {
     // quilt pattern
     const q = mkCanvas(60, 60), p = painter(q.getContext('2d')); [[0, 0, '#4b3f8f'], [30, 0, '#5a4ca6'], [0, 30, '#5a4ca6'], [30, 30, '#44397f']].forEach(([x, y, c], i) => { p(x, y, 30, 30, c); for (let k = 2; k < 30; k += 4) { p(x + k, y + 1, 2, 1, '#8f80d8'); p(x + 1, y + k, 1, 2, '#8f80d8'); } if (i === 0 || i === 3) { p(x + 13, y + 10, 4, 12, '#6656b8'); p(x + 9, y + 14, 12, 4, '#6656b8'); } else for (const [a, b] of [[8, 8], [20, 12], [12, 21]]) p(x + a, y + b, 3, 3, '#7a6bc4'); }); $('#deck').style.backgroundImage = `url(${q.toDataURL()})`;
+    // a click counts only if the press began on the same thing. Many buttons act as soon as they are pressed, and what they open can appear under the thumb
+    const downs = new Map(); document.addEventListener('pointerdown', e => { clearTimeout((downs.get(e.pointerId) || {}).t); downs.set(e.pointerId, { el: e.target }); }, true);
+    for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, e => { const d = downs.get(e.pointerId); if (d) d.t = setTimeout(() => downs.delete(e.pointerId), 1000); }, true); // the click comes a little after
+    document.addEventListener('click', e => { if (!e.detail || !downs.size) return; const own = q => q.closest('button') || q, c = own(e.target), l = downs.has(e.pointerId) ? [downs.get(e.pointerId)] : [...downs.values()]; if (!l.some(d => { const o = own(d.el); return o === c || o.contains(c) || c.contains(o); })) { e.preventDefault(); e.stopPropagation(); } }, true);
     // stick
     const pad = $('#pad'), moon = $('#moon'); let pid = null, ox = 0, oy = 0; const setS = (x, y) => { G.input.x = x; G.input.y = y; moon.style.transform = `translate(${x * 34}px,${y * 26}px)`; };
     pad.addEventListener('pointerdown', e => { e.preventDefault(); Sound.init(); pid = e.pointerId; try { pad.setPointerCapture(pid); } catch (_) { } const r = pad.getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2; mv(e); });
