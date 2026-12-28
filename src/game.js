@@ -6,7 +6,7 @@ const G = { mode: 'title', w: null, tower: null, p: null, t: 0, cam: { x: 0, y: 
 function newState(seed) {
   return {
     v: 1, seed, inv: {}, mine: [], seen: {}, got: {}, ab: {}, gear: {}, tier: 0, hp: 5, hpMax: 5, bed: null, top: 0, day: .15, time: 0, pets: 0, steps: 0, dug: 0, flicks: 0, tussles: 0, best: 0, falls: 0,
-    f: Array.from({ length: FLOORS }, () => ({ a: 0, b: 0, c: 0, st: 0, met: 0, asked: 0, boss: 0, wink: 0 })), chests: {}, regrow: [], made: {}, tips: {}, sel: null, order: [], pos: null, done: 0, trip: null, trips: {}, home: null, woke: [], hide: {}, told: {}, gotGold: {}, diff: [], last: Date.now(), mute: 0, rumble: 1, lefty: 0, goal: 0,
+    f: Array.from({ length: FLOORS }, () => ({ a: 0, b: 0, c: 0, st: 0, met: 0, asked: 0, boss: 0, wink: 0 })), chests: {}, regrow: [], made: {}, tips: {}, sel: null, order: [], pos: null, done: 0, trip: null, trips: {}, old: {}, home: null, woke: [], hide: {}, told: {}, gotGold: {}, diff: [], last: Date.now(), mute: 0, rumble: 1, lefty: 0, goal: 0,
   };
 }
 const S = () => G.s;
@@ -26,7 +26,7 @@ function startWorld(state) {
   G.w = w; G.mobs = []; G.wild = []; G.loose = []; G.parts = []; G.texts = []; G.cracks = []; G.trail = []; G.bombs = []; G.grow = [];
   const b = state.bed || w.spots[Away.low()].bed, at = state.pos || [b.x - 2.5, b.y + .5];
   G.p = newBody(at[0], at[1]); G.p.ab = state.ab; G.p.gear = state.gear; G.p.airMax = G.p.air = state.gear.helmet ? 30 : 10;
-  G.floor = floorOf(G.p.y); G.cam.x = G.p.x; G.cam.y = G.p.y; G.glowT = 0; G.power = 0; G.spawnT = 2; G.wildT = 0; G.regen = 0; G.trainX = 0; G.sneeze = 20; G.bannerFloor = -1; G.fol = null; G.hic = 9; G.ah = 0;
+  G.floor = floorOf(G.p.y); G.cam.x = G.p.x; G.cam.y = G.p.y; G.glowT = 0; G.power = 0; G.spawnT = 2; G.wildT = 0; G.regen = 0; G.trainX = 0; G.sneeze = 20; G.bannerFloor = -1; G.fol = null; Away.unhop(); G.hic = 9; G.ah = 0;
   if (boxHit(w, G.p.x, G.p.y, G.p.hw, G.p.hh)) { G.p.x = b.x + .5; G.p.y = b.y + .55; }
   Render.reset(w); w.onset = Render.dirty;
 }
@@ -38,7 +38,7 @@ function saveGame() {
   return G.lastSave;
 }
 function loadSave(txt) {
-  try { const s = JSON.parse(txt); if (!s || s.v !== 1 || !Array.isArray(s.f)) return null; return Object.assign(newState(s.seed), s); } catch (e) { return null; }
+  try { const s = JSON.parse(txt); if (!s || s.v !== 1 || !Array.isArray(s.f)) return null; if (!s.old) s.old = Away.oldFloors(s); return Object.assign(newState(s.seed), s); } catch (e) { return null; }
 }
 function dress() { const o = {}; if (G.s) for (const k of WEAR) if (G.s.gear[k] && !G.s.hide[k]) o[k] = 1; A.dress(o); } // hiding is only for looks
 function wipeSave() { // forget this tower everywhere, so that the title offers a new one
@@ -64,7 +64,7 @@ const shake = v => G.cam.shake = Math.max(G.cam.shake, v);
 const buzz = ms => { if (G.s && G.s.rumble && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } };
 const wrapD = d => mod(d + W / 2, W) - W / 2;
 const dX = (a, b) => G.w && !G.w.wrap ? a - b : wrapD(a - b);
-const tileColor = t => ({ grass: '#8fd45e', dirt: '#a06b47', stone: '#a39dac', log: '#93643f', leaves: '#66b84e', redleaves: '#dd7a3c', sand: '#ecd59a', cloud: '#fff', snow: '#fff', ice: '#c8ecff', crystal: '#d07bff', star: '#ffd84f', brain: '#f59abf', gold: '#f2c14e', bone: '#efe6cd', magma: '#ff6a2b', coral: '#ff8f9f', copper: '#ee8a4a' }[TNAME[t]] || '#b8a8d0');
+const tileColor = t => TILES[t].col || ({ grass: '#8fd45e', dirt: '#a06b47', stone: '#a39dac', log: '#93643f', leaves: '#66b84e', redleaves: '#dd7a3c', sand: '#ecd59a', cloud: '#fff', snow: '#fff', ice: '#c8ecff', crystal: '#d07bff', star: '#ffd84f', brain: '#f59abf', gold: '#f2c14e', bone: '#efe6cd', magma: '#ff6a2b', coral: '#ff8f9f', copper: '#ee8a4a' }[TNAME[t]] || '#b8a8d0');
 
 // ---- digging and placing: The Thumb at work ----
 const reach = () => (G.s.gear.mitten ? 6.6 : 4.7);
@@ -289,7 +289,7 @@ function openChest(x, y) {
   const s = G.s, f = G.floor, key = G.w.ix(x, y); if (s.chests[key]) return; const r = RNG(key + s.seed); G.w.set(x, y, 0);
   if (r() < .2 && lead()) { say(x + .5, y - .5, 'That is no chest!', '#ffd166', 1); s.chests[key] = 1; Battle.start({ kind: 'wild', foes: [{ id: CHESTNUT, lv: wildLevel(f) + 2 }], floor: f, chest: 1 }); return; }
   s.chests[key] = 1; Sound.play('chest'); burst(x + .5, y + .5, ['#ffd257', '#fff'], 18, 7);
-  const loot = [[['torch', 4], ['jam', 2], ['goo', 2]], [['jam', 2], ['pad', 2], ['copper', 3]], [['copper', 4], ['cocoa', 2], ['bell', 1]], [['bun', 3], ['jam', 3], ['crystal', 2]], [['crystal', 3], ['cocoa', 2], ['bun', 3]], [['cloud', 6], ['fluff', 4], ['bell', 1]], [['crystal', 4], ['jam', 3], ['cocoa', 2]], [['star', 2], ['fluff', 5], ['bell', 2]], [['star', 3], ['jam', 4], ['cloud', 6]]][th(f)];
+  const loot = [[['torch', 4], ['jam', 2], ['goo', 2]], [['jam', 2], ['pad', 2], ['copper', 3]], [['copper', 4], ['cocoa', 2], ['bell', 1]], [['bun', 3], ['jam', 3], ['crystal', 2]], [['crystal', 3], ['cocoa', 2], ['bun', 3]], [['cloud', 6], ['fluff', 4], ['bell', 1]], [['crystal', 4], ['jam', 3], ['cocoa', 2]], [['star', 2], ['fluff', 5], ['bell', 2]], [['star', 3], ['jam', 4], ['cloud', 6]]][th(f)] || [['jam', 4], ['star', 2], ['bell', 2], ['cocoa', 3], [FLOOR[f].want[0][0], 10], ['feather', 3]];
   const a = r.pick(loot), b = r.pick(loot.filter(q => q !== a)); for (const [k, n] of [a, b]) for (let i = 0; i < n; i++) G.loose.push({ k, x: x + .5, y: y + .5, vx: (Math.random() - .5) * 8, vy: -6 - Math.random() * 3, t: 0 }); UI.toast('Chest: ' + [a, b].map(q => q[1] + ' ' + ITEMS[q[0]]).join(', '), a[0]);
 }
 // a bed with walls, a roof and a light around it counts as a house, and a night in a house gives two extra hearts
@@ -346,7 +346,7 @@ function updateDream(dt) {
 }
 
 // ---- one tick of the world (1/60 s) ----
-const night = () => { if (Away.tw('dark')) return 1; const d = G.s.day; return clamp((Math.cos((d - .8) * TAU) - .25) * 1.8, 0, 1); };
+const night = () => { if (Away.tw('dark')) return 1 - .11 * Away.lit(); const d = G.s.day; return clamp((Math.cos((d - .8) * TAU) - .25) * 1.8, 0, 1); };
 function tick(dt) {
   G.t += dt; const s = G.s, p = G.p, w = G.w; s.time += dt; s.day = (s.day + dt / 420) % 1;
   if (G.mode !== 'play') { updateFx(dt); return; }
@@ -360,7 +360,7 @@ function tick(dt) {
   if (f !== G.bannerFloor && (p.ground || p.climbing) && p.y < floorTop(f) + FH - 3) { G.bannerFloor = f; UI.banner(p.y < TOP ? Away.on ? 'Top of ' + Away.def.n : 'The Top' : FLOOR[f].n, p.y < TOP ? 'You can see everything' : FLOOR[f].sub, f); if (f > s.top) { s.top = f; } const b = w.spots[f].bed; if (!s.bed || floorOf(s.bed.y) < f) { s.bed = { x: b.x, y: b.y }; saveGame(); } }
   if (p.y > H - BASE + 2) { p.y = H - BASE - 14; }
   // shard A
-  const sp = w.spots[f], fs = s.f[f]; if (!fs.a && Math.abs(dX(sp.shard.x + .5, p.x)) < .9 && Math.abs(sp.shard.y + .5 - p.y) < .9) { fs.a = 1; shardGet(f); }
+  const sp = w.spots[f], fs = s.f[f]; if (sp.lost) Away.hunt(f, sp, fs); else if (!fs.a && Math.abs(dX(sp.shard.x + .5, p.x)) < .9 && Math.abs(sp.shard.y + .5 - p.y) < .9) { fs.a = 1; shardGet(f); }
   // fingers digging
   for (const fi of G.fingers.values()) { fi.t += dt; if (fi.mode === 'dig') dig(fi, dt); }
   // actors
@@ -414,7 +414,7 @@ function goals() {
   if (f === 8 && fs.boss && Away.awake()) { const bed = { x: G.tower.gate[8] + 5.5, y: TOP - 1 }; return [Away.on ? { t: 'Find a bed, and go home to Nod', ...bed, i: 'bed' } : { t: 'Find a bed, and walk with Nod', ...bed, i: 'bed' }, { t: `Friends found: ${Object.keys(s.got).length} of ${BOOK(1)}`, i: 'bell' }]; }
   if (!fs.met) o.push({ t: 'Say hello to ' + n.n, x: sp.npc.x, y: sp.npc.y, i: '@npc' + f }); else if (!fs.b) { const have = Math.min(s.inv[n.want[0]] || 0, n.want[1]); o.push(have >= n.want[1] ? { t: 'Take the ' + ITEMS[n.want[0]].toLowerCase() + ' to ' + n.n, x: sp.npc.x, y: sp.npc.y, i: n.want[0] } : { t: `${ITEMS[n.want[0]]} for ${n.n.split(' ').pop()}: ${have}/${n.want[1]}`, i: n.want[0], find: n.want[0] }); }
   if (!fs.st) o.push({ t: 'Find the sleeping statue', x: sp.statue.x + .5, y: sp.statue.y, i: '@statue' });
-  if (!fs.a) o.push({ t: 'A shard is glinting somewhere', x: sp.shard.x + .5, y: sp.shard.y, i: '@shard' });
+  if (!fs.a && sp.lost) { const l = Away.lost(f).sort((a, b) => Math.hypot(dX(a.x, G.p.x), a.y - G.p.y) - Math.hypot(dX(b.x, G.p.x), b.y - G.p.y)); if (l.length) o.push({ t: `${FLOOR[f].lost.goal}: ${5 - l.length}/5`, x: l[0].x + .5, y: l[0].y, i: '@lost' }); } else if (!fs.a) o.push({ t: 'A shard is glinting somewhere', x: sp.shard.x + .5, y: sp.shard.y, i: '@shard' });
   if (!fs.c) o.push({ t: 'Visit the Dream Door', x: sp.door.x + .5, y: sp.door.y, i: '@door' });
   if (shardCount(f) >= 3 && !fs.boss) o.unshift({ t: `Wake ${f === 8 ? Away.on ? 'the bad dream' : 'the Nightmare' : DEX[FLOOR[f].boss].n} at the top`, x: sp.gate.x + 1, y: sp.gate.y + 2, i: '@boss' });
   if (fs.boss && f < 8) o.unshift({ t: 'Climb to ' + (s.top > f ? FLOOR[f + 1].n : 'the next floor'), x: sp.gate.x + 1, y: sp.gate.y - 2, i: '@up' });

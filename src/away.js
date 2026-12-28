@@ -14,9 +14,18 @@ const FITS = {
   8: [[17, 35, 41, 44, 50, 58, 61, 71], [17, 35, 71], [17, 35, 71]],
 };
 const LOW = 6, TRIPS = ['f', 'chests', 'regrow', 'bed', 'top', 'diff', 'ab', 'pos'];
+const LANDFIT = [ // plans that can be explored on foot from end to end, for each landscape and layout (test/lands.js)
+  [[4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16], [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], [4, 8, 10, 11, 12, 14, 15, 16, 17]],
+  [[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]],
+  [[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], [4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]],
+  [[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], [5, 6, 8, 9, 15, 18, 19, 20, 21, 22, 23, 25, 26, 30, 32, 35], [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]],
+  [[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], [4, 5, 6, 9, 10, 11, 12, 15, 16, 17], [4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]],
+  [[5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 17], [4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 17], [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]],
+];
 const buildSleeper = (def, seed, id) => { // no DOM in here, so that Node tests can use it
   const w = new World(W, H, true), r = RNG(seed * 977 + id * 31 + 5); w.chests = {}; w.gate = GATES.slice(); let hole = -1;
-  for (let j = 0; j < 3; j++) {
+  const r2 = RNG(seed * 1553 + id * 577 + 3); for (let j = 0; j < 3; j++) {
+    if (isLand(def.th[j])) { const f = LOW + j, k = def.th[j] - LAND0, v = def.va[j], fit = LANDFIT[k][v]; let g = null; for (let i = r2.int(0, fit.length - 1), n = 0; !g && n < fit.length; n++) g = genLand(k, v, fit[(i + n) % fit.length], [def.p[j].want, def.p[j].f[0]]); w.spots[f] = placeLand(w, f, hole, g); hole = w.gate[f] = w.spots[f].gate.x; continue; }
     const t = def.th[j], s = (def.seeds || [])[j] || r.pick((FITS[t] || [])[j] || GOODSEED), f = LOW + j, tmp = new World(W, H, true), S = genFloor(tmp, t, RNG(s * 131 + t * 977 + 3), s * 17 + t), off = hole < 0 ? 0 : mod(hole - (t ? GATES[t - 1] : 30), W), dy = floorTop(f) - floorTop(t), X = x => mod(x + off, W);
     for (let l = 0; l < FH; l++) for (let x = 0; x < W; x++) { const a = (floorTop(t) + l) * W + x, b = (floorTop(f) + l) * W + X(x); w.t[b] = tmp.t[a]; w.bg[b] = tmp.bg[a]; }
     for (const k of ['gate', 'npc', 'bed', 'door', 'statue', 'shard']) S[k] = { x: X(S[k].x), y: S[k].y + dy }; S.route = S.route.map(q => ({ x: X(q.x), y: q.y + dy })); S.chests = S.chests.map(q => ({ x: X(q.x), y: q.y + dy })); if (S.nose !== undefined) S.nose = X(S.nose); if (S.train) S.train += dy; if (S.winds) S.winds = S.winds.map(X);
@@ -34,11 +43,14 @@ const Away = (() => {
   X.known = i => G.s.woke.includes(i) || G.s.trip === i || !!G.s.trips[i];
   const levelOf = id => Math.min(84, 35 + id * 4);
   // ---- which floors, people and colours are in use ----
+  // floors of a giant that somebody had already reached before the landscapes came keep their old shape: blocks have been dug there
+  X.oldFloors = s => { const o = {}, n = q => clamp((q.top || LOW) - LOW + 1, 1, 3); for (const i in s.trips || {}) o[i] = n(s.trips[i]); if (s.trip !== null && s.trip !== undefined) o[s.trip] = n(s); return o; };
+  const defFor = X.defFor = (id, seed, s = G.s) => landed(sleeperOf(id, seed), id, seed, (s && s.old || {})[id] || 0);
   X.tables = (id, seed) => {
     for (let f = 0; f < FLOORS; f++) { FLOOR[f] = HOME.FLOOR[f]; NPC[f] = HOME.NPC[f]; FAVOUR[f] = HOME.FAVOUR[f]; } for (const k of [1, 3, 5, 7]) RIVAL[k] = HOME.RIVAL[k];
-    if (!faces) faces = A.npc.slice(); A.npc = faces.slice(); colours(null); X.on = id !== null && id !== undefined; X.id = X.on ? id : null; X.def = X.on ? sleeperOf(id, seed) : null; if (!X.on) return; const d = X.def; delete RIVAL[7]; if (d.wink) RIVAL[7] = d.wink;
+    if (!faces) faces = A.npc.slice(); A.npc = faces.slice(); colours(null); X.on = id !== null && id !== undefined; X.id = X.on ? id : null; X.def = X.on ? defFor(id, seed, G.s) : null; if (!X.on) return; const d = X.def; delete RIVAL[7]; if (d.wink) RIVAL[7] = d.wink;
     for (let j = 0; j < 3; j++) {
-      const f = LOW + j, t = d.th[j], q = d.p[j], tw = d.each ? [d.tw[j]] : d.tw; FLOOR[f] = { ...HOME.FLOOR[t], n: d.fl[j][0], sub: d.fl[j][1], sky: d.sky[j], wild: d.wild[j], boss: j < 2 ? d.guard[j] : NIGHTMARE, ab: SLEEPY[j], th: t, lv: levelOf(id) + j * 1.5, tw, key: HOME.FLOOR[t].key + (id * 5 + 2) % 7 - 3, dream: sleeperDream(d.d[j]) }; if (tw.includes('dark')) FLOOR[f].amb = .1;
+      const f = LOW + j, t = d.th[j], q = d.p[j], tw = d.each ? [d.tw[j]] : d.tw; const base = isLand(t) ? { ...LAND[t - LAND0] } : HOME.FLOOR[t]; FLOOR[f] = { ...base, n: d.fl[j][0], sub: d.fl[j][1], sky: d.sky[j], wild: d.wild[j], boss: j < 2 ? d.guard[j] : NIGHTMARE, ab: SLEEPY[j], th: t, lv: levelOf(id) + j * 1.5, tw, key: base.key + (id * 5 + 2) % 7 - 3, dream: sleeperDream(d.d[j]) }; if (tw.includes('dark')) FLOOR[f].amb = .1;
       NPC[f] = { ...q }; FAVOUR[f] = { bring: q.f[0], t: q.f[1], gift: q.f[2] }; const same = HOME.NPC.findIndex(n => n.n === q.n); A.npc[f] = same >= 0 ? faces[same] : paintNPC(q, id * 3 + j + 5);
     }
     colours(d);
@@ -52,7 +64,7 @@ const Away = (() => {
     for (let i = 0; i < d.length; i += 4) { const r = d[i], q = d[i + 1], b = d[i + 2], y = r * lr + q * lg + b * lb; for (let k = 0; k < 3; k++) d[i + k] = clamp(y + (r * m[k * 3] + q * m[k * 3 + 1] + b * m[k * 3 + 2] - y) * sat, 0, 255); } g.putImageData(D, 0, 0); return c;
   }
   let own = null; function colours(d) {
-    if (!own) own = { tile: A.tile, wall: A.wall, bg: A.bg }; if (!d) { Object.assign(A, own); return; } const k = X.id; if (!paint[k]) { for (const o in paint) delete paint[o]; const f = (set, t) => KEEP.includes(TNAME[t]) ? set : set.map(im => turn(im, d.hue, d.sat)); paint[k] = { tile: own.tile.map(f), wall: own.wall.map(f), bg: own.bg.map((b, t) => d.th.includes(t) ? { far: turn(b.far, d.hue, d.sat), near: turn(b.near, d.hue, d.sat) } : b) }; } Object.assign(A, paint[k]);
+    if (!own) own = { tile: A.tile, wall: A.wall, bg: A.bg }; if (!d) { Object.assign(A, own); return; } const all = d.th.every(isLand); if (all && d.id > 0) { Object.assign(A, own); return; } const k = X.id + '/' + d.th; if (!paint[k]) { for (const o in paint) delete paint[o]; const f = (set, t) => KEEP.includes(TNAME[t]) || (d.id > 0 ? t >= T.pancake : t >= T.paper) ? set : set.map(im => turn(im, d.hue, d.sat)); paint[k] = { tile: own.tile.map(f), wall: own.wall.map(f), bg: own.bg.map((b, t) => d.th.includes(t) && !(d.id > 0 && isLand(t)) ? { far: turn(b.far, d.hue, d.sat), near: turn(b.near, d.hue, d.sat) } : b) }; } Object.assign(A, paint[k]);
   }
   // ---- travelling: everything that belongs to a place is packed away, and what belongs to Pip comes along ----
   const pack = () => { const s = G.s, o = {}; saveGame(); for (const k of TRIPS) o[k] = s[k]; if (s.trip === null) s.home = o; else if (s.trip < SLEEPER.length || !s.woke.includes(s.trip)) s.trips[s.trip] = o; else delete s.trips[s.trip]; };
@@ -61,15 +73,15 @@ const Away = (() => {
     const s = G.s; pack(); const o = id === null ? s.home : s.trips[id] || fresh(s); if (id === null) s.home = null; else delete s.trips[id]; for (const k of TRIPS) s[k] = o[k]; s.trip = id; s.goal = 0; s.hp = Math.max(s.hp, s.hpMax);
     startWorld(s); if (!s.bed) { const b = G.tower.spots[X.low()].bed; s.bed = { x: b.x, y: b.y }; } Sound.floor(G.floor); UI.force(); G.uiDirty = true; saveGame();
   };
-  X.go = id => { saveGame(); const s = G.s, to = id === null ? null : sleeperOf(id, s.seed); Ending.walk(id === null ? 'Home again' : 'To ' + to.n, to, () => { X.travel(id); if (id !== null) X.greet(); else if (s.woke.length && !s.tips.homeagain) tip('homeagain', 'Your friends are standing round the horizon. Look up from the very top.', 'bell'); }); };
+  X.go = id => { saveGame(); const s = G.s, to = id === null ? null : defFor(id, s.seed); Ending.walk(id === null ? 'Home again' : 'To ' + to.n, to, () => { X.travel(id); if (id !== null) X.greet(); else if (s.woke.length && !s.tips.homeagain) tip('homeagain', 'Your friends are standing round the horizon. Look up from the very top.', 'bell'); }); };
   X.greet = () => { const d = X.def, s = G.s; if (X.awake() || s.tips['hi' + X.id]) return; s.tips['hi' + X.id] = 1; const t = d.each ? 'Every floor here has its own trick.' : d.tw.map(k => TWIST[k].n + '. ' + TWIST[k].d).join(' '); UI.card({ title: d.n + ' is asleep', text: t + ' Your kite and wings are too heavy in this air. Touch the statues to wake them.', glow: d.skin[0], ...(d.id > 0 ? { blink: d.id, shut: 1 } : { pip: 'sleep' }) }); };
   const next = () => { const s = G.s; for (let i = 0; i < SLEEPER.length; i++) if (!s.woke.includes(i)) return i; let i = SLEEPER.length; while (s.woke.includes(i)) i++; return i; };
   X.menu = mk => { // buttons on the bed card
     const s = G.s; if (X.on) { mk('Go home to Nod', () => X.go(null), X.awake() ? '' : 'alt'); if (!X.awake()) return; } else if (!s.done) return; mk(X.on ? 'Walk on with Nod' : 'Walk with Nod', () => X.choose(), '');
   };
   X.choose = () => {
-    const s = G.s, n = next(), b = document.createElement('div'); b.className = 'sleepers'; const row = (i, t, sub, cl) => { const q = document.createElement('button'), d = sleeperOf(i, s.seed); q.className = 'rec'; q.append(UI.blinkPic({ id: d.id > 0 ? d.id : NOD }, 34, { shut: !s.woke.includes(i), sil: cl })); const v = document.createElement('div'); v.append(Object.assign(document.createElement('b'), { textContent: t }), sub); q.append(v); q.onclick = () => { UI.closeCard(); X.go(i); }; b.append(q); };
-    if (n !== X.id) { const d = sleeperOf(n, s.seed), st = s.trips[n]; row(n, d.n, st ? `Fast asleep. You got as far as ${d.fl[st.top - LOW][0]}.` : n < SLEEPER.length ? 'Something is snoring on the horizon.' : 'Somebody new. There is always somebody.', !st && d.id > 0); }
+    const s = G.s, n = next(), b = document.createElement('div'); b.className = 'sleepers'; const row = (i, t, sub, cl) => { const q = document.createElement('button'), d = defFor(i, s.seed); q.className = 'rec'; q.append(UI.blinkPic({ id: d.id > 0 ? d.id : NOD }, 34, { shut: !s.woke.includes(i), sil: cl })); const v = document.createElement('div'); v.append(Object.assign(document.createElement('b'), { textContent: t }), sub); q.append(v); q.onclick = () => { UI.closeCard(); X.go(i); }; b.append(q); };
+    if (n !== X.id) { const d = defFor(n, s.seed), st = s.trips[n]; row(n, d.n, st ? `Fast asleep. You got as far as ${d.fl[st.top - LOW][0]}.` : n < SLEEPER.length ? 'Something is snoring on the horizon.' : 'Somebody new. There is always somebody.', !st && d.id > 0); }
     for (let i = 0; i < SLEEPER.length; i++) if (s.woke.includes(i) && i !== X.id) row(i, SLEEPER[i].n, 'Awake. Go and say hello.');
     UI.card({ title: 'Where shall we walk?', text: s.woke.length ? `${s.woke.length} giant${s.woke.length > 1 ? 's' : ''} awake so far.` : 'Nod can see a long way, standing up. There are other hills out there, and some of them are breathing.', body: b, buttons: [['Stay here', 'alt']] }); document.querySelector('#card .in').style.cssText += 'max-height:86vh;overflow-y:auto;touch-action:pan-y';
   };
@@ -81,6 +93,30 @@ const Away = (() => {
     UI.card(gift ? { title: d.n + ' is awake', text: `"This one was asleep in my ear," says ${d.n}. "It would like to go with you." A golden ${DEX[gift.id].n}!`, glow: '#ffd166', blink: gift.id, gold: 1 } : { title: d.n + ' joins the walk', text: DEX[d.id].d + ' You gain a heart.' + (left ? ` ${left === 1 ? 'One more giant is' : left + ' more giants are'} still asleep. Any bed will take you there.` : ''), glow: d.skin[0], blink: d.id });
     if (id === six - 1) UI.card({ title: 'Everybody is up', text: 'Nod found Dot, and five friends besides. But hills go on for ever, and some of them snore. Whenever you like, there is somebody new to wake, and each has a golden Blink for you.', glow: '#ffd166', blink: 65 });
   };
+  // ---- five lost things on every new landscape. fs.l: which are found, one bit each ----
+  const hop = {}, found = fs => { let n = 0; for (let i = 0; i < 5; i++) n += (fs.l || 0) >> i & 1; return n; }, isL = (f, k) => X.on && FLOOR[f] && FLOOR[f].k === k;
+  X.lit = (f = G.floor) => isL(f, 'garden') ? found(G.s.f[f]) : 0;
+  X.amb = f => FLOOR[f].amb + X.lit(f) * .11;
+  X.ink = f => isL(f, 'paper') ? .12 + found(G.s.f[f]) * .176 : 1;
+  X.sky = f => { const s = FLOOR[f].sky; if (!isL(f, 'paper')) return s; const n = found(G.s.f[f]) / 5; return s.map(c => mix('#eae6da', c, n)); };
+  X.pale = (t, f) => X.on && !!LANDART.pale[t] && isL(f, 'paper') && CRAYON.indexOf(TNAME[t]) >= found(G.s.f[f]); // its crayon is still missing
+  X.pic = (t, v, y) => !G.w.dream && X.pale(t, floorOf(y)) ? LANDART.pale[t][v] : A.tile[t][v];
+  X.mob = k => { const t = G.w.dream ? 0 : th(G.floor); return isLand(t) && LANDART.mob[t - LAND0][k] || A.mob[k]; };
+  X.lostPic = (f, was) => { const L = LANDART.lost[th(f) - LAND0]; if (was) return isL(f, 'garden') ? L[1] : L[0]; return isL(f, 'paper') ? L[Math.min(4, found(G.s.f[f]))] : L[0]; };
+  X.lost = (f, all) => { // where they are now; with all, lanterns that are lit as well
+    const sp = G.tower.spots[f], fs = G.s.f[f], o = []; if (!sp || !sp.lost) return o; const run = isL(f, 'breakfast'), lamp = isL(f, 'garden'), im = X.lostPic(f); sp.lost.forEach((q, i) => {
+      const got = (fs.l || 0) >> i & 1; if (got && !(all && lamp)) return; let x = q.x, y = q.y, up = lamp ? 0 : .1 + Math.sin(G.t * 2 + i) * .1, flip = false; const h = run && hop[f + '/' + i];
+      if (run) { up = Math.abs(Math.sin(G.t * 4 + i)) * .35; if (h) { const u = clamp((G.t - h) / .8, 0, 1), to = sp.hop[i], dx = wrapD(to.x - q.x); x = q.x + dx * u; y = lerp(q.y, to.y, u); up += Math.sin(u * Math.PI) * 3; flip = dx < 0; } }
+      o.push({ i, x, y, up, flip, im: got ? LANDART.lost[th(f) - LAND0][1] : im, ...(lamp ? { lit: got } : {}) }); }); return o; };
+  X.hunt = (f, sp, fs) => {
+    if (fs.a) return; const p = G.p, L = FLOOR[f].lost; for (const q of X.lost(f)) {
+      const d = Math.hypot(dX(q.x + .5, p.x), q.y + .5 - p.y), key = f + '/' + q.i; if (isL(f, 'breakfast')) { if (!hop[key]) { if (d < 2.3) { hop[key] = G.t; Sound.play('hop'); say(q.x + .5, q.y - .6, r3(['Eek!', 'Not breakfast!', 'Run!']), '#ffd166', 1); } continue; } if (G.t - hop[key] < .8) continue; }
+      if (d > 1.05) continue; fs.l = (fs.l || 0) | 1 << q.i; const n = found(fs), left = 5 - n; Sound.play(isL(f, 'garden') ? 'chest' : 'pick'); buzz(25); burst(q.x + .5, q.y + .3, isL(f, 'paper') ? [TILES[T[CRAYON[n - 1]]].col, '#fff'] : ['#ffd166', '#fff'], 24, 7, { life: .7 });
+      if (isL(f, 'paper')) { Render.reset(); say(p.x, p.y - 1.2, CRAYONNAME[n - 1] + '!', TILES[T[CRAYON[n - 1]]].col, 1); } else if (left) say(p.x, p.y - 1.2, `${L.got} ${left} to go`, '#ffd166', 1); G.uiDirty = true;
+      if (!left) { fs.a = 1; const im = isL(f, 'garden') ? LANDART.lost[4][1] : q.im; shardGet(f); UI.card({ title: 'All five!', text: L.done, icon: im, glow: '#ffd166' }); } else { if (n === 1) UI.toast(L.first, '@found'); saveGame(); } return;
+    }
+  };
+  const r3 = l => l[Math.floor(Math.random() * l.length)]; X.unhop = () => { for (const k in hop) delete hop[k]; };
   // ---- twists ----
   X.tick = dt => {
     const p = G.p, w = G.w; w.grav = X.tw('moon') ? .42 : 1; w.bouncy = X.tw('bouncy'); if (!X.on) return;

@@ -30,5 +30,7 @@ legendary finger from the sky. The blocks blink. The floors have oddly anatomica
 Nod stands up and can see other hills. From any bed, Nod walks to six more sleeping giants, in order, then to new ones without end.
 - Each is three floors, three people, three dreams and two guardians, with one odd rule: hiccups, moon feet, gold dust, bouncy ground, always night. Dot, the last, has a different one on each floor.
 - Kite and wings stop working on a sleeping giant until its statues are found, so climbing matters again. Everything else comes along.
-- Floors are made by the same generator as Nod's, from towers known to be climbable, then turned so the holes line up. Nod's own tower is never touched: it is packed away in the save and comes back as it was.
+- Each giant is a place of its own, laid out in its own way: a breakfast (stacks, plates, toasters that launch you), a moon, a mansion full of rooms, a toy box, a lantern garden, a crayon drawing. Giants after those mix them.
+- The hidden shard is replaced by five lost things per floor, different in each place: pancakes that run away, lanterns that push back the dark, crayons that colour the drawing in, moon crumbs, little keys, marbles.
+- Floors somebody had already reached keep their old shape for ever. Nod's own tower is never touched: it is packed away in the save and comes back as it was.
 - Awake giants stand on the horizon at the top of Nod, and join the walk.

@@ -27,7 +27,7 @@ const Render = (() => {
         if (!open(x, y - 1)) q.fillRect(px, py, 16, 4); if (!open(x - 1, y)) q.fillRect(px, py, 3, 16); if (!open(x + 1, y)) q.fillRect(px + 13, py, 3, 16);
       }
       if (!t || ANIM[t] && t !== T.torch && t !== T.bun && t !== T.vent) continue;
-      q.drawImage(A.tile[t][v], px, py);
+      q.drawImage(Away.pic(t, v, y), px, py);
       if (t === T.tough) continue;
       if (SOLID[t] && !FANCY[t]) {
         const u = open(x, y - 1), d = open(x, y + 1), l = open(x - 1, y), r = open(x + 1, y), n = TNAME[t];
@@ -47,12 +47,12 @@ const Render = (() => {
 
   // ---- light: flood fill on a grid a bit bigger than the screen ----
   function light(x0, y0) {
-    const w = G.w, d = w.dream, f = G.floor, amb = d ? (d.dark ? 0 : 1) : FLOOR[f].amb * (1 - .5 * night()), pg = d ? .4 : G.glowT > 0 ? 1.05 : G.s.gear.hat ? .85 : .5;
+    const w = G.w, d = w.dream, f = G.floor, amb = d ? (d.dark ? 0 : 1) : Away.amb(f) * (1 - .5 * night()), pg = d ? .4 : G.glowT > 0 ? 1.05 : G.s.gear.hat ? .85 : .5;
     for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) { const k = w.ix(x0 + i, y0 + j), t = k < 0 ? T.tough : w.t[k]; let v = LIGHT[t]; if (k >= 0 && !w.bg[k] && !SOLID[t] || k < 0 && y0 + j < 0) v = Math.max(v, amb); L[j * lw + i] = v; }
     const src = (x, y, v) => { const i = Math.floor(x) - x0 - (w.wrap ? 0 : 0), j = Math.floor(y) - y0; if (i > 0 && j > 0 && i < lw && j < lh) L[j * lw + i] = Math.max(L[j * lw + i], v); };
     src(G.p.x, G.p.y, pg); if (d && d.dark) for (const q of G.fingers.values()) { src(q.x, q.y, 1.25); src(q.x + 1, q.y, 1); src(q.x - 1, q.y, 1); src(q.x, q.y - 1, 1); src(q.x, q.y + 1, 1); }
     if (G.fol && lead() && DEX[lead().id].e === 1) src(G.fol.x, G.fol.y, .8); for (const b of G.bombs || []) src(b.x, b.y, .8);
-    const sp = !d && w.spots[f]; if (sp && !G.s.f[f].a) src(G.p.x + dX(sp.shard.x + .5, G.p.x), sp.shard.y, .8);
+    const sp = !d && w.spots[f]; if (sp && sp.lost) { for (const q of Away.lost(f, 1)) if (q.lit !== 0) src(G.p.x + dX(q.x + .5, G.p.x), q.y, q.lit ? 1.2 : .7); } else if (sp && !G.s.f[f].a) src(G.p.x + dX(sp.shard.x + .5, G.p.x), sp.shard.y, .8);
     const fall = (k, t) => SOLID[t] ? .24 : t === T.water ? .1 : .075;
     for (let pass = 0; pass < 2; pass++) {
       for (let j = 1; j < lh; j++) for (let i = 1; i < lw; i++) { const k = j * lw + i, m = Math.max(L[k - 1], L[k - lw]) - F(x0 + i, y0 + j); if (m > L[k]) L[k] = m; }
@@ -71,11 +71,11 @@ const Render = (() => {
       g.globalAlpha = .8; const o = mod(-cx * 6 - G.t * 5, 768); for (let i = -1; i < 2; i++) g.drawImage(A.bg[8].far, o + i * 768, mod(-cy * 4, 480) - 480, 768, 480), g.drawImage(A.bg[8].far, o + i * 768, mod(-cy * 4, 480), 768, 480), g.drawImage(A.bg[8].far, o + i * 768, mod(-cy * 4, 480) + 480, 768, 480); g.globalAlpha = 1;
       for (let i = 0; i < 6; i++) { const r = 60 + i * 23, x = mod(i * 211 - cx * (8 + i * 2), vw + 300) - 150, y = mod(i * 317 - cy * (8 + i * 2) + Math.sin(G.t * .4 + i) * 20, vh + 300) - 150; g.fillStyle = `rgba(255,200,240,${.05 + i * .008})`; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } return;
     }
-    const fy = (cy - TOP) / FH, f = clamp(FLOORS - 1 - Math.floor(fy), 0, 8), n = night(), sky = FLOOR[f].sky, q = g.createLinearGradient(0, 0, 0, vh);
+    const fy = (cy - TOP) / FH, f = clamp(FLOORS - 1 - Math.floor(fy), 0, 8), n = night(), sky = Away.sky(f), q = g.createLinearGradient(0, 0, 0, vh);
     const fr = clamp((cy - floorTop(f)) / FH, 0, 1), a = mix(sky[0], sky[1], clamp(fr - .35, 0, 1)), b = mix(sky[0], sky[1], clamp(fr + .5, 0, 1)); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, 0, vw, vh);
     if (n > 0 && th(f) !== 3 && th(f) !== 8) { g.fillStyle = `rgba(20,14,60,${n * .66})`; g.fillRect(0, 0, vw, vh); g.globalAlpha = n * .9; for (let i = -1; i < 2; i++) g.drawImage(A.bg[8].far, mod(-cx * 3, 768) + i * 768, 0, 768, 480); g.globalAlpha = 1; }
     if (f === 8 && Away.awake()) { if (!Away.on) Away.horizon(g, vw, vh, n); bigEyes(); }
-    const B = A.bg[th(f)]; [[B.far, .22], [B.near, .42]].forEach(([im, k], i) => { const y = Math.round(vh - 480 + (floorTop(f) + FH - 12 - cy) * TS * k * .5 - (i ? 40 : 90) + (i ? 90 : 0)), x = Math.round(mod(-cx * TS * k, 768)); if (n > 0) g.globalAlpha = 1 - n * .45; for (let j = -1; j < 2; j++) if (x + j * 768 < vw) { g.drawImage(im, x + j * 768, y, 768, 480); if (y + 480 < vh) g.drawImage(im, 0, 159, 256, 1, x + j * 768, y + 479, 768, vh - y - 478); if (y > 0 && [1, 3, 4, 5].includes(th(f))) g.drawImage(im, 0, 0, 256, 1, x + j * 768, 0, 768, y + 1); } g.globalAlpha = 1; });
+    const B = A.bg[th(f)]; [[B.far, .22], [B.near, .42]].forEach(([im, k], i) => { const y = Math.round(vh - 480 + (floorTop(f) + FH - 12 - cy) * TS * k * .5 - (i ? 40 : 90) + (i ? 90 : 0)), x = Math.round(mod(-cx * TS * k, 768)); g.globalAlpha = (1 - n * .45) * Away.ink(f); for (let j = -1; j < 2; j++) if (x + j * 768 < vw) { g.drawImage(im, x + j * 768, y, 768, 480); if (y + 480 < vh) g.drawImage(im, 0, 159, 256, 1, x + j * 768, y + 479, 768, vh - y - 478); if (y > 0 && [1, 3, 4, 5, 11].includes(th(f))) g.drawImage(im, 0, 0, 256, 1, x + j * 768, 0, 768, y + 1); } g.globalAlpha = 1; });
     if (G.thump > 0) { g.fillStyle = `rgba(255,90,50,${G.thump * .16})`; g.fillRect(0, 0, vw, vh); }
   }
   function bigEyes() { const lk = G.look && G.t - (G.lookT || 0) < 4 ? G.look : G.p, bl = mod(G.t, 6.5) < .18; for (const s of [-1, 1]) { const x = vw / 2 + s * 130, y = 170; g.fillStyle = '#fff2d8'; if (bl) { g.fillRect(x - 70, y - 4, 140, 10); continue; } g.fillRect(x - 70, y - 60, 140, 120); g.fillRect(x - 54, y - 74, 108, 148); g.fillStyle = '#241a3c'; const dx = clamp((lk.x - G.cam.x) * 10, -30, 30), dy = clamp((lk.y - G.cam.y) * 8, -24, 24); g.fillRect(x - 32 + dx, y - 32 + dy, 64, 64); g.fillStyle = '#fff'; g.fillRect(x - 24 + dx, y - 24 + dy, 18, 18); } }
@@ -127,7 +127,7 @@ const Render = (() => {
       if (sp) {
         const n = sp.npc; sprite(A.npc[f], n.x, n.y + 1.02, 2.1, { sy: 1 + Math.sin(G.t * 1.7) * .02, flip: dX(p.x, n.x) < 0 }); if (!fs.b) bubble(n.x, n.y - .55, fs.met && has(NPC[f].want[0], NPC[f].want[1]) ? '!' : fs.met ? '...' : '?'); else { const q = favOf(f); if (q) bubble(n.x, n.y - .55, !fs.fq ? '?' : favHave(f, q) >= q.n ? '!' : '...'); }
         if (!fs.st) { sprite(A.statue, sp.statue.x + .5, sp.statue.y + 1.02, 2.6); glows.push(sp.statue.x + .5, sp.statue.y - .2, 'gold'); }
-        if (!fs.a) { sprite(A.shard, sp.shard.x + .5, sp.shard.y + .95 + Math.sin(G.t * 2) * .12, 2.6); glows.push(sp.shard.x + .5, sp.shard.y + .4, 'cool'); }
+        if (sp.lost) { for (const q of Away.lost(f, 1)) { sprite(q.im, q.x + .5, q.y + 1 - q.up, 2.3, { flip: q.flip }); if (q.lit !== 0) glows.push(q.x + .5, q.y + .4, q.lit ? 'warm' : 'gold'); } } else if (!fs.a) { sprite(A.shard, sp.shard.x + .5, sp.shard.y + .95 + Math.sin(G.t * 2) * .12, 2.6); glows.push(sp.shard.x + .5, sp.shard.y + .4, 'cool'); }
         if (!fs.boss) { const id = FLOOR[f].boss, awake = shardCount(f) >= 3, gx = sp.gate.x + 1, gy = sp.gate.y + 1.05; drawBlink(g, id, sx(gx), sy(gy), 3.5, { shut: !awake, look: lookAt(gx, gy), sy: 1 + Math.sin(G.t * 1.3) * .02, mood: 'grump' }); if (!awake) { g.fillStyle = '#fff2d8'; g.font = '20px Jersey 15'; for (let i = 0; i < 3; i++) { const u = mod(G.t * .4 + i / 3, 1); g.globalAlpha = 1 - u; g.fillText('z', sx(gx + 1 + u * .8), sy(gy - 1 + u * 1.6 + .6)); } g.globalAlpha = 1; } }
         if (RIVAL[f] && !fs.wink) { const r = interactables().find(o => o.k === 'wink'); if (r) { sprite(A.wink, r.x, r.y + .52, 2.05, { flip: dX(p.x, r.x) < 0 }); bubble(r.x, r.y - 1, '!'); } }
         if (th(f) === 7) { for (let c = 0; c < 4; c++) { const x = G.trainX - c * 2.4, y = sp.train, X1 = sx(x), Y1 = sy(y); g.fillStyle = '#241a3c'; g.fillRect(X1 - 56, Y1 - 2, 112, 42); g.fillStyle = c ? ['#5fb8ff', '#ffd166', '#7fe0b0'][c - 1] : '#ff7a66'; g.fillRect(X1 - 53, Y1 + 1, 106, 32); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(X1 - 53, Y1 + 1, 106, 5); g.fillStyle = '#fff2d8'; for (let i = -1; i < 2; i++) g.fillRect(X1 + i * 32 - 9, Y1 + 12, 18, 12); g.fillStyle = '#241a3c'; for (const o of [-34, 22]) g.fillRect(X1 + o, Y1 + 33, 14, 12); if (!c) { g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { const u = mod(G.t * .8 + i / 4, 1); g.globalAlpha = .7 * (1 - u); const r = 8 + u * 20; g.fillRect(X1 + 30 - u * 70 - r / 2, Y1 - 12 - u * 50, r, r); } g.globalAlpha = 1; } } }
@@ -141,7 +141,7 @@ const Render = (() => {
         const im = A.mob.shark[Math.floor(m.t * 5) % 2], lk = lookAt(m.x, m.y); g.save(); g.translate(sx(m.x), sy(m.y)); g.rotate(m.rot || 0); if (m.held) { g.translate((Math.random() - .5) * 5, 0); g.scale(1.15, 1.15); } g.scale(m.face, 1); g.scale(1.22, 1.22); g.drawImage(im, -36, -21, 71, 42);
         g.fillStyle = '#fff'; g.fillRect(12, -6, 8, m.fl ? 10 : 8); g.fillStyle = '#16263f'; g.fillRect(14 + lk[0] * 2 * m.face, -4 + lk[1] * 2, 4, 4); g.restore(); continue;
       }
-      const X0 = sx(m.x), Y0 = sy(m.y), im = A.mob[m.k], q = (m.sq = approach(m.sq || 0, 0, .012)); g.save(); g.translate(X0, Y0); g.rotate(m.rot || 0); if (m.held) g.translate((Math.random() - .5) * 5, 0); g.scale(1 + q + (m.held ? .15 : 0), 1 - q + (m.k === 'blob' ? Math.sin(m.t * 5) * .05 : 0)); if (m.k === 'flit') { const a = Math.sin(m.t * 24) * .7; for (const s of [-1, 1]) { g.save(); g.scale(s, 1); g.translate(8, -4); g.rotate(-a); g.drawImage(A.mob.wing, 0, -8, 24, 19); g.restore(); } } g.drawImage(im, -im.width * 1.1, -im.height * 1.1 - 2, im.width * 2.2, im.height * 2.2); const lk = lookAt(m.x, m.y); for (const s of [-1, 1]) { g.fillStyle = '#fff'; g.fillRect(s * 8 - 4 + lk[0] * 2, -6, 8, m.fl ? 10 : 8); g.fillStyle = '#ff4f8b'; g.fillRect(s * 8 - 2 + lk[0] * 4, -4 + lk[1] * 2, 4, 4); } g.restore(); }
+      const X0 = sx(m.x), Y0 = sy(m.y), im = Away.mob(m.k), q = (m.sq = approach(m.sq || 0, 0, .012)); g.save(); g.translate(X0, Y0); g.rotate(m.rot || 0); if (m.held) g.translate((Math.random() - .5) * 5, 0); g.scale(1 + q + (m.held ? .15 : 0), 1 - q + (m.k === 'blob' ? Math.sin(m.t * 5) * .05 : 0)); if (m.k === 'flit') { const a = Math.sin(m.t * 24) * .7; for (const s of [-1, 1]) { g.save(); g.scale(s, 1); g.translate(8, -4); g.rotate(-a); g.drawImage(A.mob.wing, 0, -8, 24, 19); g.restore(); } } g.drawImage(im, -im.width * 1.1, -im.height * 1.1 - 2, im.width * 2.2, im.height * 2.2); const lk = lookAt(m.x, m.y); for (const s of [-1, 1]) { g.fillStyle = '#fff'; g.fillRect(s * 8 - 4 + lk[0] * 2, -6, 8, m.fl ? 10 : 8); g.fillStyle = '#ff4f8b'; g.fillRect(s * 8 - 2 + lk[0] * 4, -4 + lk[1] * 2, 4, 4); } g.restore(); }
     pip();
     for (const l of G.loose) { const im = A.icon[l.k]; if (im) g.drawImage(im, sx(l.x) - 14, sy(l.y) - 14, 28, 28); }
     for (const q of G.parts) { const s = q.s * 2 * (1 - q.t / q.life * .6); g.fillStyle = q.c; g.fillRect(sx(q.x) - s / 2, sy(q.y) - s / 2, s, s); }

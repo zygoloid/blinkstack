@@ -114,3 +114,22 @@ function sleeperOf(id, seed) { // the same number always gives the same giant in
 function sleeperDream([n, segs, x = {}]) {
   const has = k => segs.includes(k), o = []; if (x.rise) o.push('The ink is rising!'); if (x.dark) o.push('Touch the dark to light it up.'); if (has('ghost')) o.push('Touch ghost blocks to make them solid.'); if (has('gust')) o.push('Jump, then swipe up for more height.'); if (has('beat')) o.push(x.freeze ? 'Hold a thumb down to stop the beat.' : 'Blocks swap on the beat.'); if (!o.length) o.push(has('bounce') ? 'Bouncy pads throw you high. Steer in the air.' : 'Keep going up. Do not hang about.'); return { n, hint: o.slice(0, 3).join(' '), segs, ...x };
 }
+
+// ---- which landscape each giant has, and what its people say about it. old: how many floors, from the bottom, keep their earlier shape ----
+const OVER = [
+  [{}, {}, { want: ['pancake', 12], ask: 'I am making pancake wings. 12 pancakes and we swap.' }],
+  [{ want: ['cheese', 14], ask: 'I need 14 moon cheese to hold my tent down. It keeps leaving.', done: 'Heavy! And smelly. Wonderful. Take this shard. It was floating past.' }, {}, {}],
+  [{ want: ['carpet', 16], ask: 'I am having the stairs done. 16 carpet. The red. Obviously the red.', done: 'Splendid stairs. You may have this shard. It clashes with my toe.', f: [['marble', 14], 'Now the stairs make the hall look shabby. # marble.', [['jam', 4], ['bell', 2]]] }, {}, { f: [['gold', 10], '# gold bricks, to keep the lid on. It is lively porridge.', [['star', 3], ['cocoa', 3]]] }],
+  [{ want: ['jelly', 10], ask: 'I am out of trampolines. Jelly will do. TEN!' }, { want: ['toyred', 12], ask: '12 red toy blocks, to sit on the squeak. Or make it worse. Either is fine.', after: ['The duke is a water type, whatever he tells you. Leaves drink water.', 'Somebody else built all this. They never came back to tidy up.'] }, {}],
+  [{ after: ['Put a torch down wherever you stop. He can feel it. It helps.', 'The big one by the hole only wants a cuddle. Eight cuddles.'], f: [['glowcap', 8], '# glowcaps for lampshades. They make the light go wavy.', [['torch', 10], ['cocoa', 3]]] }, { f: [['log', 14], 'A very big campfire. # logs. Bigger. No, that is fine.', [['jam', 4], ['torch', 8]]] }, {}],
+  [{}, {}, {}],
+];
+function landed(d, id, seed, old) {
+  if (old > 2) return d; const o = { ...d, th: d.th.slice(), va: [], fl: d.fl.slice(), sky: d.sky.slice(), p: d.p.slice() }, r = RNG(seed * 4001 + id * 911 + 7);
+  const ks = [0, 1, 2, 3, 4, 5], mine = []; if (id >= SLEEPER.length) { for (let j = 0; j < 3; j++) mine.push(ks.splice(r.int(0, ks.length - 1), 1)[0]); if (!old) o.hue = r.int(-32, 32); }
+  for (let j = 0; j < 3; j++) {
+    const own = id < SLEEPER.length, k = own ? id : mine[j], v = own ? j : r.int(0, 2), L = LAND[k], w = r.pick(L.want), h = r.pick(L.fetch); if (j < old) continue; o.th[j] = LAND0 + k; o.va[j] = v; o.fl[j] = L.names[v]; o.sky[j] = L.sky[v];
+    o.p[j] = own ? { ...d.p[j], ...OVER[id][j] } : { ...d.p[j], want: w, ask: `Would you swap a shard for ${w[1]} ${ITEMS[w[0]].toLowerCase()}?`, f: [h, 'I could do with # ' + ITEMS[h[0]].toLowerCase() + ', if you are passing.', [['jam', 4], ['star', 2]]] };
+  }
+  if (id === 4 && !old) o.guard = [60, 59]; return o;
+}

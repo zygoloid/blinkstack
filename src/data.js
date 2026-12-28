@@ -74,6 +74,36 @@ def('pillow', { h: 9, d: null, pl: 0 });
 def('dreambrick', { h: 9, d: null, pl: 0 });
 def('spike', { s: 0, h: 9, hurt: 1, fancy: 1, d: null, pl: 0 });
 def('ink', { s: 0, h: 9, d: null, pl: 0, liq: 2, fancy: 1, anim: 1 });
+// the other giants' own blocks. Only ever add at the end: saves hold these numbers
+def('pancake', { t: .25, col: '#e8b05c' });
+def('syrup', { s: 0, h: 9, d: null, c: 1, fancy: 1, pl: 0, col: '#c8742a' });
+def('butter', { t: .2, slip: 1, col: '#ffe680' });
+def('china', { h: 1, t: .6, col: '#f2f6ff' });
+def('toast', { t: .3, col: '#d89a50' });
+def('steel', { h: 3, t: 1, d: 'copper', pl: 0, col: '#aab4c8' });
+def('toaster', { h: 3, t: 1, d: 'copper', pl: 0, bounce: 25, L: .6, col: '#ff8a4a' });
+def('cheese', { t: .35, col: '#ffd45a' });
+def('moonrock', { h: 1, t: .6, col: '#c4c8de' });
+def('panel', { t: .5, d: 'planks', pl: 0, col: '#8a5a48' });
+def('carpet', { t: .25, col: '#c03a55' });
+def('marble', { h: 1, t: .7, col: '#e8e0ee' });
+def('coins', { t: .2, d: 'gold', pl: 0, col: '#ffd257' });
+def('shelf', { s: 0, h: 9, d: null, c: 1, fancy: 1, pl: 0, col: '#9a6a48' });
+def('jelly', { t: .3, bounce: 20, col: '#ff8fc0' });
+def('toyred', { t: .4, col: '#f0605a' });
+def('toyblue', { t: .4, col: '#5aa0f0' });
+def('toyyellow', { t: .4, col: '#ffd050' });
+def('moss', { t: .3, col: '#3f7a68' });
+def('glowcap', { t: .3, bounce: 18, L: .75, col: '#7af0d8' });
+def('stalk', { s: 0, h: 9, d: null, c: 1, fancy: 1, pl: 0, col: '#8ac8b0' });
+def('lantern', { s: 0, t: .1, L: 1, fancy: 1, col: '#ffd080' });
+def('paper', { t: .25, col: '#f6f2e6' });
+def('crgreen', { t: .3, col: '#6cc05a' });
+def('crred', { t: .3, col: '#f06a60' });
+def('crblue', { t: .3, col: '#5a9cf0' });
+def('cryellow', { t: .3, col: '#ffd040' });
+def('crpurple', { t: .3, col: '#b07ae8' });
+def('scribble', { s: 0, h: 9, d: null, c: 1, fancy: 1, pl: 0, col: '#8a84a0' });
 const SOLID = new Uint8Array(256), CLIMB = new Uint8Array(256), LIQ = new Uint8Array(256), LIGHT = new Float32Array(256),
   ONEWAY = new Uint8Array(256), HURT = new Uint8Array(256), WET = new Uint8Array(256), ANIM = new Uint8Array(256), FANCY = new Uint8Array(256);
 TILES.forEach((t, i) => {
@@ -88,11 +118,15 @@ const ITEMS = {
   flower: 'Flower', berry: 'Berry', kelp: 'Kelp', coral: 'Coral', seastone: 'Seastone', shell: 'Shell', bone: 'Bone Block',
   basalt: 'Basalt', magma: 'Magma', obsidian: 'Obsidian', cloud: 'Cloud', snow: 'Snow', ice: 'Ice', gold: 'Gold Brick', brain: 'Think Block',
   bulb: 'Bright Idea', brick: 'Brick', lamp: 'Crystal Lamp', pad: 'Bouncy Pad', bun: 'Boom Bun', wool: 'Wool', goo: 'Ink Goo', fluff: 'Fluff', feather: 'Feather',
+  pancake: 'Pancake', butter: 'Butter Block', china: 'China', toast: 'Toast', cheese: 'Moon Cheese', moonrock: 'Moon Rock', carpet: 'Carpet', marble: 'Marble',
+  jelly: 'Jelly Block', toyred: 'Red Toy Block', toyblue: 'Blue Toy Block', toyyellow: 'Yellow Toy Block', moss: 'Night Moss', glowcap: 'Glowcap', lantern: 'Lantern',
+  paper: 'Paper', crgreen: 'Green Crayon Block', crred: 'Red Crayon Block', crblue: 'Blue Crayon Block', cryellow: 'Yellow Crayon Block', crpurple: 'Purple Crayon Block',
   jam: 'Berry Jam', cocoa: 'Hot Cocoa', bell: 'Friend Bell', blanket: 'Giant Blanket',
   thimble1: 'Bark Thimble', thimble2: 'Stone Thimble', thimble3: 'Copper Thimble', thimble4: 'Crystal Thimble', thimble5: 'Star Thimble',
   helmet: 'Bubble Helmet', hat: 'Lantern Cap', magnet: 'Lucky Magnet', socks: 'Grippy Socks', pillowpack: 'Cloud Pack', mitten: 'Long Mitten',
 };
 const ITEM_INFO = {
+  jelly: 'Wobbles. Build with it and bounce at home.', glowcap: 'Glows and bounces. Does not taste of feet.', cheese: 'Mostly holes.', butter: 'Slippery. You were warned.', lantern: 'Smudges will not appear near light.',
   jam: 'Tussle: heals your team. Petting: makes a Blink trust you faster.', cocoa: 'Tap to refill your hearts.', bell: 'Tap to call a wild Blink to you.',
   bun: 'Place it, then run. Digs a crater.', bed: 'Place it and touch it to move your wake-up spot.', pad: 'Bounces you very high.',
   goo: 'What bad dreams are made of. Sticky.', fluff: 'Flits are stuffed with it. Clouds too.', feather: 'Dropped by Flits up in the Windpipe.',

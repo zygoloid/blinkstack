@@ -18,6 +18,7 @@ To host it on GitHub Pages: Settings, Pages, "Deploy from a branch", `main`, `/ 
 ## Where things are
 
 - `src/`: the game. `world.js` builds towers, `data.js` holds creatures, recipes and dialogue, `main.js` starts it.
+- `src/lands.js` and `src/landart.js`: the landscapes of the other giants, and how they look.
 - `src/sleepers.js` and `src/away.js`: the other giants, for after the ending. The first holds their Blinks, people and
   dialogue, the second builds their towers and does the travelling.
 - `DESIGN.md`: how the genres were bent to fit a phone.
@@ -28,9 +29,12 @@ To host it on GitHub Pages: Settings, Pages, "Deploy from a branch", `main`, `/ 
 Saves live in the browser. A change to `src/world.js` shifts blocks in existing saves, and the towers listed in
 `src/main.js` must then be checked again with `node test/pick.js 1 71`.
 
-The other giants reuse floors from those towers. `node test/away.js 0 5` checks that each can be climbed,
-`node test/away.js table 7 1` finds which towers suit a kind of floor in a given place (the `FITS` list in `src/away.js`),
-and `node test/awaye2e.js 0 1` plays them. `node test/dreams.js away` solves their dreams.
+The other giants have landscapes of their own (`src/lands.js`, drawn by `src/landart.js`): six kinds, three layouts each.
+`node test/lands.js all 1 14` finds which plans can be explored on foot (the `LANDFIT` list in `src/away.js`), `all 0 0 check` proves the list,
+`node test/landview.js` draws every layout whole, `node test/wishes.js` checks there is enough of what people ask for, and `node test/finds.js`
+plays the five lost things. Floors somebody reached before the landscapes came keep their old shape, which `node test/sameaway.js <older release>` proves.
+Those older floors come from Nod-like towers (`FITS`, `node test/away.js table 7 1`). `node test/away.js 0 5` climbs whole giants and
+`node test/awaye2e.js 0 1` plays them. `node test/dreams.js away` solves their dreams.
 
 ## Fonts
 

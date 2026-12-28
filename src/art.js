@@ -391,4 +391,4 @@ function buildBackdrops() {
     return { far, near };
   });
 }
-function buildArt() { buildTiles(); buildBlinks(); buildPeople(); buildMobs(); buildIcons(); buildBackdrops(); }
+function buildArt() { buildTiles(); buildBlinks(); buildPeople(); buildMobs(); buildIcons(); buildBackdrops(); buildLands(); A.bg.push(...LANDART.bg); }

@@ -12,7 +12,7 @@ Fx.arena = (f, y1) => { // painted once per tussle, then one blit a frame
 };
 const paintArena = (g, f, y1) => { // the current floor as a stage
   const w = Fx.w, sky = FLOOR[f].sky, q = g.createLinearGradient(0, 0, 0, y1); q.addColorStop(0, sky[0]); q.addColorStop(1, sky[1]); g.fillStyle = q; g.fillRect(0, 0, w, y1); g.imageSmoothingEnabled = false; const B = A.bg[th(f)], k = y1 / 150; g.drawImage(B.far, -20, y1 - 160 * k + 8, 256 * k, 160 * k); g.drawImage(B.far, -20 + 256 * k, y1 - 160 * k + 8, 256 * k, 160 * k); g.globalAlpha = .75; g.drawImage(B.near, -60, y1 - 150 * k + 20, 256 * k, 160 * k); g.drawImage(B.near, -60 + 256 * k, y1 - 150 * k + 20, 256 * k, 160 * k); g.globalAlpha = 1;
-  const tile = A.tile[T[['grass', 'grass', 'sand', 'stone', 'basalt', 'snow', 'snow', 'brain', 'gold'][th(f)]]]; const n = Math.ceil(w / 40); for (let i = 0; i <= n; i++) for (let j = 0; j < 2; j++) g.drawImage(tile[(i + j) % 3], i * 40, y1 - 40 + j * 40, 40, 40);
+  const tile = A.tile[T[FLOOR[f].surf || ['grass', 'grass', 'sand', 'stone', 'basalt', 'snow', 'snow', 'brain', 'gold'][th(f)]]]; const n = Math.ceil(w / 40); for (let i = 0; i <= n; i++) for (let j = 0; j < 2; j++) g.drawImage(tile[(i + j) % 3], i * 40, y1 - 40 + j * 40, 40, 40);
 };
 
 const BEATER = {}; BEATS.forEach((b, i) => { BEATER[EL[b].n] = EL[i].n; });

@@ -1,0 +1,4 @@
+// is there enough of what people ask for on every landscape?
+const L=require('./load')(['util','data','sleepers','world','lands','physics','dreams','away']);const {T,LANDFIT,genLand,LAND,sleeperOf,landed}=L;let bad=0,n=0;const look=(k,v,s,nd)=>{const g=genLand(k,v,s,nd);n++;if(!g){bad++;console.log('FAIL no floor',k,v,s);return}for(const[q0,m]of nd){const q=q0==='berry'?'berrybush':q0;if(T[q]===undefined)continue;let z=0;for(const t of g.t)if(t===T[q])z++;if(z<m){bad++;console.log('FAIL',LAND[k].k,v,s,q0,z+'/'+m)}}};
+for(let k=0;k<6;k++)for(let v=0;v<3;v++)for(const s of LANDFIT[k][v]){const d=landed(sleeperOf(k,1),k,1,0);look(k,v,s,[d.p[v].want,d.p[v].f[0]]);for(const w of LAND[k].want)for(const f of LAND[k].fetch)look(k,v,s,[w,f])}
+console.log(bad?'BAD '+bad:'all fine',n);process.exit(0)
