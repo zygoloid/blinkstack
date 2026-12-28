@@ -1,6 +1,7 @@
 'use strict';
 // ---------- Pip's body. Pure function of state + input + world, so the tests can search over it ----------
 const PH = { grav: 38, jump: 13.95, run: 6.6, acc: 60, airAcc: 38, fric: 55, maxFall: 17, swim: 3.9, climb: 4.4, dt: 1 / 60 };
+const gustUp = vy => Math.max(-20.5, Math.min(-16.5, vy - 7)); // a swipe adds to a jump, so an early one is never wasted
 const newBody = (x, y) => ({ x, y, vx: 0, vy: 0, hw: .3, hh: .44, g: 1, face: 1, ground: false, coyote: 0, buf: 0, hops: 0, wing: 1, wall: 0, wallT: 0, air: 10, airMax: 10,
   climbing: false, wet: false, head: false, stomp: false, hurtT: 0, ev: [], ab: {}, gear: {}, lead: -1, pose: 'idle', gliding: false, flying: false, hopT: 0 });
 

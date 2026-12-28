@@ -193,10 +193,15 @@ function buildBlinks() {
   });
 }
 // draws a critter with live eyes. x,y = feet; k = pixels per art pixel; o = {flip,sx,sy,look:[dx,dy],shut,mood,gold,sil,rot}
+const edges = {};
+function edgeOf(id, col) { // the Blink's shape, two pixels fatter all round, in one colour
+  const key = id + col; if (edges[key]) return edges[key]; const s = A.blink[id].s, c = mkCanvas(s.width + 6, s.height + 6), g = c.getContext('2d'); for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.abs(x) + Math.abs(y) < 4) g.drawImage(s, 3 + x, 3 + y); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return edges[key] = c;
+}
 function drawBlink(g, id, x, y, k, o = {}) {
   const b = A.blink[id], sp = DEX[id], sx = (o.sx || 1) * k, sy = (o.sy || 1) * k;
   g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot); g.scale(o.flip ? -sx : sx, sy);
   g.imageSmoothingEnabled = false;
+  if (o.edge) g.drawImage(edgeOf(id, o.gold ? '#ffc928' : '#eef3fb'), -23, -39);
   g.drawImage(o.sil ? b.s : o.gold ? b.g : b.n, -20, -36);
   if (!o.sil) {
     const f = o.flip ? -1 : 1, lx = clamp(o.look ? o.look[0] : 0, -1, 1) * f, ly = clamp(o.look ? o.look[1] : 0, -1, 1), s = b.es, y0 = b.ey - 37;

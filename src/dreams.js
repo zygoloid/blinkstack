@@ -32,10 +32,10 @@ const SEG = {
     ['................', '...........BBB..', '................', '.......AA.......', '................', '..BBB...........', '................', '...AAA..........', '................', '......====......'],
     ['................', '..##............', '................', '......AA........', '................', '........BB......', '................', '...........AAB..', '................', '......====......'],
   ],
-  gust: [
-    ['................', '..###...........', '................', '................', '................', '................', '...........###..', '................', '................', '......====......'],
-    ['................', '...........###..', '................', '................', '................', '.###............', '.......^^.......', '.......##.......', '................', '......====......'],
-    ['................', '..###...........', '................', '.....^^.........', '.....##.........', '................', '.............##.', '................', '................', '......====......'],
+  gust: [ // four blocks up at most, and nothing sharp just above a checkpoint
+    ['................', '..###...........', '................', '................', '................', '...........###..', '................', '................', '................', '......====......'],
+    ['................', '...###..........', '................', '................', '................', '...........###..', '................', '................', '................', '......====......'],
+    ['................', '..###...........', '................', '........^.......', '........#.......', '...........###..', '................', '................', '................', '......====......'],
   ],
 };
 // convention: every segment is entered on the right and left on the left, so any two can be stacked
@@ -58,7 +58,7 @@ const DREAMS = [
   { n: 'Ten Second Bath', hint: 'Even gills are asleep in here. You have ten seconds of air. Bubble vents top you up.', segs: ['wet', 0, 'wet', 1, 'wet', 2], wet: 1 },
   { n: 'Lights Out', hint: 'It is pitch dark. The Thumb is your torch: touch the dark to see it.', segs: ['plain', 0, 'crumb', 1, 'plain', 1, 'crumb', 0], dark: 1 },
   { n: 'Heartbeat', hint: 'Blocks swap on every beat, and the ink is rising. Keep to the rhythm.', segs: ['beat', 0, 'plain', 2, 'beat', 1, 'beat', 2], rise: .55 },
-  { n: 'Finger Breeze', hint: 'You are the wind. Swipe upwards on the dream to throw Pip into the air. Two swipes per jump.', segs: ['gust', 0, 'gust', 1, 'gust', 2], gust: 1 },
+  { n: 'Finger Breeze', hint: 'You are the wind. Jump, then swipe up on the dream to throw Pip higher. Two swipes per jump.', segs: ['gust', 0, 'gust', 1, 'gust', 2], gust: 1 },
   { n: 'Hold That Thought', hint: 'Hold The Thumb anywhere on the dream and the beat stops. Let go and it runs again.', segs: ['beat', 2, 'crumb', 2, 'beat', 1, 'beat', 0], freeze: 1, fast: 1 },
   { n: 'Topsy', hint: 'Jump does not jump here. It turns the whole world over.', flip: 1 },
   { n: 'All At Once', hint: 'Ghosts, beats, breezes, and ink on your heels. You know all of this. Go!', segs: ['ghost', 0, 'beat', 1, 'gust', 0, 'bounce', 0, 'crumb', 0], gust: 1, freeze: 1, rise: .5 },

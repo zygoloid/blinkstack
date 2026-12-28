@@ -27,7 +27,7 @@ function solve(d){
       for(const k in w.live)if(w.t[k]===T.crumble)delete w.live[k];
       const p=clone(cur.p),S={...cur.S};let r=0,s=0;for(;s<run&&!r;s++)r=tick(p,{x:dir,y:0,fz},S);if(r){if(r===1)return{ok:true,t:S.t,n};continue}
       if(jmp&&!p.ground)continue;const g0=p.g;let gl=gust;
-      for(s=0;s<150&&!r;s++){const x=s<steer?dir:back*dir;if(gl&&(s===16||s===34)){gl--;p.vy=-14;p.cut=true;p.ground=false}r=tick(p,{x,y:0,jump:!!jmp&&(jmp===1||s<5),press:!!jmp&&s===0,fz},S);if(p.ground&&s>3)break}
+      for(s=0;s<150&&!r;s++){const x=s<steer?dir:back*dir;if(gl&&(s===16||s===34)){gl--;p.vy=L.gustUp(p.vy);p.cut=true;p.ground=false}r=tick(p,{x,y:0,jump:!!jmp&&(jmp===1||s<5),press:!!jmp&&s===0,fz},S);if(p.ground&&s>3)break}
       if(r===1)return{ok:true,t:S.t,n};if(r<0||!p.ground)continue;add(p,S)}
   }
   return{ok:false,n,best}}

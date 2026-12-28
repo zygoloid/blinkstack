@@ -6,7 +6,7 @@ const G = { mode: 'title', w: null, tower: null, p: null, t: 0, cam: { x: 0, y: 
 function newState(seed) {
   return {
     v: 1, seed, inv: {}, mine: [], seen: {}, got: {}, ab: {}, gear: {}, tier: 0, hp: 5, hpMax: 5, bed: null, top: 0, day: .15, time: 0, pets: 0, steps: 0, dug: 0, flicks: 0, tussles: 0, best: 0, falls: 0,
-    f: Array.from({ length: FLOORS }, () => ({ a: 0, b: 0, c: 0, st: 0, met: 0, asked: 0, boss: 0, wink: 0 })), chests: {}, regrow: [], made: {}, tips: {}, sel: null, order: [], pos: null, done: 0, hide: {}, told: {}, diff: [], last: Date.now(), mute: 0, rumble: 1, lefty: 0, goal: 0,
+    f: Array.from({ length: FLOORS }, () => ({ a: 0, b: 0, c: 0, st: 0, met: 0, asked: 0, boss: 0, wink: 0 })), chests: {}, regrow: [], made: {}, tips: {}, sel: null, order: [], pos: null, done: 0, hide: {}, told: {}, gotGold: {}, diff: [], last: Date.now(), mute: 0, rumble: 1, lefty: 0, goal: 0,
   };
 }
 const S = () => G.s;
@@ -50,7 +50,8 @@ function readSave() { let t = null; try { t = localStorage.getItem(SAVE_KEY); } 
 const mkBlink = (id, lv, gold) => ({ id, lv, xp: 0, gold: gold ? 1 : 0, love: 0 });
 const team = () => G.s.mine.slice(0, 3);
 const lead = () => G.s.mine[0];
-function befriend(id, lv, gold) { const b = mkBlink(id, lv, gold); G.s.mine.push(b); G.s.got[id] = 1; G.s.seen[id] = 1; G.uiDirty = true; return b; }
+function befriend(id, lv, gold) { const b = mkBlink(id, lv, gold); G.s.mine.push(b); G.s.got[id] = 1; if (gold) G.s.gotGold[id] = 1; G.s.seen[id] = 1; G.uiDirty = true; return b; }
+const isNew = (id, gold) => id !== NIGHTMARE && (gold ? !G.s.gotGold[id] && !G.s.mine.some(b => b.id === id && b.gold) : !G.s.got[id]); // not collected yet: silver edge, or gold for a golden one
 function gainXP(b, n) { // returns list of things that happened
   const out = []; b.xp += Math.round(n); while (b.xp >= xpNeed(b.lv) && b.lv < 60) { b.xp -= xpNeed(b.lv); b.lv++; out.push('lv'); }
   const evo = DEX[b.id].evo; if (evo && b.lv >= evo[1]) out.push('evo'); return out;
@@ -112,6 +113,7 @@ function coach() { // one gentle hint at a time, each only once
   const s = G.s, p = G.p, w = G.w; if (w.dream || !lead() || document.querySelector('.toast')) return; const f = G.floor, seen = (o, r) => Math.abs(dX(o.x, p.x)) < r && Math.abs(o.y - p.y) < r;
   if (s.dug < 1 && s.time > 12) return tip('dig', 'Touch a block and hold to dig. Red bushes have berries.', 'berry');
   if (!s.tips.blink && G.wild.some(b => seen(b, 5))) return tip('blink', 'Did that block just BLINK? Tap it.', '@npc0');
+  if (!s.tips.newblink && G.wild.some(b => !b.hid && isNew(b.id, b.gold) && seen(b, 6))) return tip('newblink', 'A silver edge means you do not have that Blink yet. A gold edge is a golden one!', 'bell');
   if (!s.tips.night && night() > .6 && G.mobs.some(m => seen(m, 7))) return tip('night', 'Smudges! Swipe them off the screen with a finger.', 'goo');
   if (!s.tips.shark && G.mobs.some(m => m.k === 'shark' && seen(m, 7))) return tip('shark', 'A shark! It stays in the water. Swipe it to send it flying.', 'shell');
   if (!s.tips.climb && CLIMB[w.get(Math.floor(p.x), Math.floor(p.y))]) return tip('climb', 'Push the moon up to climb.', 'ladder');
@@ -140,7 +142,9 @@ function fingerMove(id, wx, wy, dt) {
   const f = G.fingers.get(id); if (!f) return; const dx = wx - f.x, dy = wy - f.y; f.moved += Math.hypot(dx, dy); const k = dt > 0 ? 1 / dt : 60; f.vx = lerp(f.vx, dx * k, .5); f.vy = lerp(f.vy, dy * k, .5);
   if (f.mode === 'place') { const steps = Math.ceil(Math.hypot(dx, dy) / .4) || 1; for (let i = 1; i <= steps; i++) { const x = Math.floor(f.x + dx * i / steps), y = Math.floor(f.y + dy * i / steps); if (x !== f.lx || y !== f.ly) { f.lx = x; f.ly = y; tryPlace(f, x, y); } } }
   f.x = wx; f.y = wy; const sp = Math.hypot(f.vx, f.vy);
-  if (G.w.dream && G.w.dream.gust && f.mode === 'dream' && !f.gusted && f.moved > 1.1 && sp > 9) { f.gusted = true; gust(f.vx / sp, f.vy / sp); }
+  // a breeze is measured on the screen, not in the dream, because the view moves while Pip rises and falls
+  const px = wx - G.cam.x, py = wy - G.cam.y; if (f.px === undefined) { f.px = f.sx - G.cam.x; f.py = f.sy - G.cam.y; f.gm = f.gx = f.gy = 0; } const ex = px - f.px, ey = py - f.py; f.px = px; f.py = py; f.gm += Math.hypot(ex, ey); f.gx = lerp(f.gx, ex * k, .5); f.gy = lerp(f.gy, ey * k, .5); const gs = Math.hypot(f.gx, f.gy);
+  if (G.w.dream && G.w.dream.gust && f.mode === 'dream' && !f.gusted && f.gm > .9 && gs > 7) { f.gusted = true; gust(f.gx / gs, f.gy / gs); }
   if (f.mode !== 'dream' && sp > 13) for (const m of G.mobs) if (!m.fl && Math.hypot(dX(m.x, wx), m.y - wy) < 1.1) flick(m, f.vx, f.vy);
 }
 function fingerUp(id) {
@@ -148,7 +152,7 @@ function fingerUp(id) {
   if (f.mode === 'mob' && f.mob) { f.mob.held = false; if (!f.mob.fl && !f.mob.dead) { const sp = Math.hypot(f.vx, f.vy); if (sp > 4) flick(f.mob, f.vx, f.vy); else flick(f.mob, sign(dX(f.mob.x, G.p.x)) * 7, -8); } }
   if (f.mode === 'tap' && f.moved < 1.2) f.act();
 }
-function gust(ux, uy) { const p = G.p; if (G.gusts >= 2) { say(p.x, p.y - 1, 'Out of puff', '#d8c8ff'); return; } G.gusts++; if (uy < -.35) { p.vy = -14; p.cut = true; p.ground = false; } p.vx = clamp(p.vx + ux * 7, -9, 9); Sound.play('whoosh'); burst(p.x, p.y + .4, ['#ecdcff', '#fff'], 14, 6, { g: 0, life: .4 }); buzz(12); }
+function gust(ux, uy) { const p = G.p; if (G.gusts >= 2) { say(p.x, p.y - 1, 'Out of puff', '#d8c8ff'); return; } G.gusts++; if (uy < -.35) { p.vy = gustUp(p.vy); p.cut = true; p.ground = false; } p.vx = clamp(p.vx + ux * 7, -9, 9); Sound.play('whoosh'); burst(p.x, p.y + .4, ['#ecdcff', '#fff'], 14, 6, { g: 0, life: .4 }); buzz(12); }
 const nearest = (arr, x, y, r) => { let b = null, bd = r; for (const o of arr) { if (o.dead) continue; const d = Math.hypot(dX(o.x, x), (o.y - .1) - y); if (o.k === 'chest' || o.k === 'bed') d += .6; if (d < bd) { bd = d; b = o; } } return b; };
 
 // ---- Smudges ----
